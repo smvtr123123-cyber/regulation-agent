@@ -1,0 +1,15 @@
+[project]
+name = "regulation-agent"
+version = "0.1.0"
+description = "공공기관 규정 기반 업무지원 에이전트 (ML / AI / Agent 엔지니어링 학습용 토이 프로젝트)"
+requires-python = ">=3.12"
+dependencies = [
+    "requests>=2.32",
+]
+
+[project.scripts]
+regulation-agent = "regulation_agent:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"

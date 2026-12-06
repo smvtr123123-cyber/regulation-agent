@@ -1,0 +1,18 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# 규정 원문(용량·저작권 고려해 커밋 제외)
+data/raw/
+
+
+# API 키 등 비밀값 (절대 커밋 금지)
+.env
+

@@ -1,0 +1,7 @@
+﻿model,run,load_s,prompt_s,ttft_s,gen_tokens,tok_s
+qwen3:4b-instruct,1,0.01,0.07,0.08,220,44.6
+qwen3:4b-instruct,2,0.01,0.02,0.03,227,44.4
+qwen3:4b-instruct,3,0.02,0.03,0.04,226,44.5
+qwen3:4b,1,6.59,0.11,6.7,2319,42.2
+qwen3:4b,2,0.01,0.02,0.03,1679,42.7
+qwen3:4b,3,0.03,0.02,0.05,2324,41.6
