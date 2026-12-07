@@ -6,7 +6,9 @@
 ## 환경
 - GPU: GTX 1070 8GB (로컬 추론은 Ollama), 파인튜닝은 Kaggle, vLLM 실습은 Modal
 - Python 3.12 (uv로 관리)
-- 모델: `qwen3:4b-instruct` (메인 LLM), `bge-m3` (임베딩), 비교용 `qwen3:4b`(Thinking-2507), `gemma4:e2b`
+- **베이스 모델(확정): `qwen3:4b-instruct`** (Q4_K_M, Qwen3-4B-Instruct-2507) — 근거: [1주차 벤치마크 리포트](docs/week1-benchmark.md)
+- 모델 저장 위치: `D:\ollama\models` (환경변수 `OLLAMA_MODELS`)
+- 그 밖의 모델: `bge-m3` (임베딩), 비교용 `qwen3:4b`(Thinking-2507), `gemma4:e2b`
   - 주의: Ollama의 `qwen3:4b` 태그는 항상 생각하는 Thinking-2507 버전이라 `think=false`가 듣지 않음
 
 ## Day 1 측정 결과 (GTX 1070, Q4_K_M, num_ctx 4096)
@@ -17,6 +19,11 @@
 | gemma4:e2b | 59.8 | 0.04s | 약 170 |
 
 - 다른 모델이 GPU에 남아 있으면 속도가 44 → 25 tok/s로 떨어짐 → 벤치마크 전에 모든 모델을 내리도록 수정
+
+## Day 2~3 요약 (자세한 내용은 [리포트](docs/week1-benchmark.md))
+- 크기 × 양자화 × 문맥(2k/8k) 5개 모델 모두 8GB VRAM에 적재. 8k 문맥에서 4B는 첫 응답까지 약 10초
+- 규정 없이 물으면 정확도 7~20% (출처까지 지어냄) → 규정을 넣어 주면 95~100% → RAG 필수
+- 1.7B는 함정 질문에 지어내기·조항 인용 누락 → 4주차 파인튜닝 목표
 
 ## 폴더 구조
 | 폴더 | 내용 | 주차 |
@@ -30,11 +37,17 @@
 ## 실행
 ```powershell
 uv sync
-uv run bench/hello_bench.py
+uv run bench/hello_bench.py      # Day 1: 모델별 속도
+uv run bench/matrix_bench.py     # Day 2: 크기·양자화·문맥별 속도·VRAM
+uv run scripts/fetch_law.py      # 법령 원문 받기 (data/raw/law/)
+uv run bench/quality_bench.py    # Day 3: 답변 품질 (중단 시 --resume <csv>)
 ```
 
 ## 진행 기록
 - [x] Day 1: 환경 준비 (uv, Python 3.12, Ollama 모델), 첫 tok/s 측정
+- [x] Day 2: 크기·양자화·문맥별 속도·VRAM 측정
+- [x] Day 3: 법령 기반 평가셋(24문항)으로 품질 비교, 베이스 모델 확정
+- [ ] Day 4: Modal vLLM 처리량 비교
 - [ ] 1주차: 모델 벤치마크
 - [ ] 2주차: 규정 RAG
 - [ ] 3주차: 에이전트 + MCP
