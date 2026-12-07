@@ -29,7 +29,7 @@
 | 폴더 | 내용 | 주차 |
 |---|---|---|
 | `bench/` | 모델 크기·양자화별 속도·메모리·품질 벤치마크 | 1주차 · ML |
-| `data/` | 규정 원문(`raw/`, git 제외), 골든셋 | 2주차 |
+| `data/` | 규정 원문(`raw/`)·가공본(`processed/`)·색인(`index/`)은 git 제외, 출처 목록 `sources.csv`만 공개 | 2주차 |
 | `rag/` | 파싱, 조항 단위 청킹, 임베딩, 검색 | 2주차 · AI |
 | `agent/` | 도구, LangGraph 에이전트, MCP 서버 | 3주차 · Agent |
 | `finetune/` | Kaggle QLoRA 노트북, 학습 데이터 | 4주차 · ML |
@@ -41,14 +41,20 @@ uv run bench/hello_bench.py      # Day 1: 모델별 속도
 uv run bench/matrix_bench.py     # Day 2: 크기·양자화·문맥별 속도·VRAM
 uv run scripts/fetch_law.py      # 법령 원문 받기 (data/raw/law/)
 uv run bench/quality_bench.py    # Day 3: 답변 품질 (중단 시 --resume <csv>)
+uv run scripts/fetch_alio.py     # 2주차: ALIO 내부규정 받기 + data/sources.csv 출처 기록
+uv run scripts/build_corpus.py   # 2주차: HWP → 텍스트(표 복원) → 조항 청크
+uv run bench/retrieval_bench.py  # 2주차: 검색 방식별 Hit@k
 ```
 
 ## 진행 기록
 - [x] Day 1: 환경 준비 (uv, Python 3.12, Ollama 모델), 첫 tok/s 측정
 - [x] Day 2: 크기·양자화·문맥별 속도·VRAM 측정
 - [x] Day 3: 법령 기반 평가셋(24문항)으로 품질 비교, 베이스 모델 확정
-- [ ] Day 4: Modal vLLM 처리량 비교
-- [ ] 1주차: 모델 벤치마크
+- [ ] Day 4: Modal vLLM 처리량 비교 (보류)
+- [x] 1주차: 모델 벤치마크
+- [x] 2주차 1: ALIO 규정 5개 수집(HWP), 표 복원, 조항 단위 청크 149개
+- [x] 2주차 2: bge-m3 + Qdrant 검색, 골든셋 38문항 — 벡터 Hit@3 92%, 키워드 66%, 혼합 79%
+- [ ] 2주차 3: 근거 조항을 인용하는 RAG 답변 + 품질 평가
 - [ ] 2주차: 규정 RAG
 - [ ] 3주차: 에이전트 + MCP
 - [ ] 4주차: LoRA 파인튜닝

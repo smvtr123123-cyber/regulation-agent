@@ -20,14 +20,14 @@ from pathlib import Path
 
 import requests
 
-OLLAMA_URL = "http://localhost:11434/api/generate"
+OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
 PROMPT = "대한민국 공무원 여비 제도(일비, 숙박비, 식비)를 5문장으로 설명해줘."
 RESULTS_DIR = Path(__file__).parent / "results"
 
 
 def unload_all() -> None:
     """GPU에 올라가 있는 모든 Ollama 모델을 내린다 (keep_alive=0)."""
-    loaded = requests.get("http://localhost:11434/api/ps", timeout=30).json().get("models", [])
+    loaded = requests.get("http://127.0.0.1:11434/api/ps", timeout=30).json().get("models", [])
     for m in loaded:
         requests.post(OLLAMA_URL, json={"model": m["name"], "keep_alive": 0}, timeout=60)
 

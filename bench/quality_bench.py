@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LAW_DIR = ROOT / "data" / "raw" / "law"
 QA = ROOT / "eval" / "qa_v0.jsonl"
 RESULTS_DIR = Path(__file__).parent / "results"
-CHAT = "http://localhost:11434/api/chat"
+CHAT = "http://127.0.0.1:11434/api/chat"
 
 SYSTEM = (
     "당신은 대한민국 공무원의 출장·복무 규정을 안내하는 도우미입니다. "
@@ -134,7 +134,7 @@ def main() -> None:
         todo = [(m, it) for m in args.modes for it in items if (model, m, it["id"]) not in done]
         if not todo:
             continue
-        requests.post("http://localhost:11434/api/generate", json={"model": model, "keep_alive": "10m"}, timeout=300)
+        requests.post("http://127.0.0.1:11434/api/generate", json={"model": model, "keep_alive": "10m"}, timeout=300)
         for mode, it in todo:
             ans, sec = ask(model, prompts[(it["id"], mode)])
             row = {"model": model, "mode": mode, "id": it["id"], "sec": round(sec, 1)} | score(it, ans) | {"answer": ans}
@@ -143,7 +143,7 @@ def main() -> None:
             f.flush()  # 한 답변마다 바로 저장 → 중간에 꺼져도 --resume으로 이어서 할 수 있다
             print(f"{model:28s} {mode:7s} {it['id']}  fact={row['fact']}  cite={row['cite']}  "
                   f"abstain={row['abstain']}  clean={row['clean']}  {sec:4.1f}s", flush=True)
-        requests.post("http://localhost:11434/api/generate", json={"model": model, "keep_alive": 0}, timeout=60)
+        requests.post("http://127.0.0.1:11434/api/generate", json={"model": model, "keep_alive": 0}, timeout=60)
     f.close()
     stamp = out.stem.removeprefix("quality_")
 

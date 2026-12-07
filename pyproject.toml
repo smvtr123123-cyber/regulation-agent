@@ -4,6 +4,9 @@ version = "0.1.0"
 description = "공공기관 규정 기반 업무지원 에이전트 (ML / AI / Agent 엔지니어링 학습용 토이 프로젝트)"
 requires-python = ">=3.12"
 dependencies = [
+    "olefile>=0.47",
+    "qdrant-client>=1.20.0",
+    "rank-bm25>=0.2.2",
     "requests>=2.32",
 ]
 

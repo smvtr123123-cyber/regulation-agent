@@ -23,7 +23,7 @@ from pathlib import Path
 
 import requests
 
-BASE = "http://localhost:11434"
+BASE = "http://127.0.0.1:11434"
 RESULTS_DIR = Path(__file__).parent / "results"
 
 # 문맥을 채우기 위한 규정 스타일 문단 (실제 RAG에서 조항 여러 개를 넣는 상황을 흉내 낸다).
