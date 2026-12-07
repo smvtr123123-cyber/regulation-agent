@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import atexit
 import json
 import re
 from dataclasses import dataclass
@@ -72,6 +73,7 @@ class Searcher:
             chunks = [c for c in chunks if c["kind"] != "form"]  # 빈 서식은 답의 근거가 되기 어렵다
         INDEX_DIR.mkdir(parents=True, exist_ok=True)
         client = QdrantClient(path=str(INDEX_DIR))
+        atexit.register(client.close)  # 프로그램 종료 시 파일 잠금을 먼저 풀어 종료 오류를 막는다
         exists = client.collection_exists(COLLECTION)
         if exists and not rebuild and client.count(COLLECTION).count == len(chunks):
             return cls(chunks, client)

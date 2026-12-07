@@ -44,6 +44,7 @@ uv run bench/quality_bench.py    # Day 3: 답변 품질 (중단 시 --resume <cs
 uv run scripts/fetch_alio.py     # 2주차: ALIO 내부규정 받기 + data/sources.csv 출처 기록
 uv run scripts/build_corpus.py   # 2주차: HWP → 텍스트(표 복원) → 조항 청크
 uv run bench/retrieval_bench.py  # 2주차: 검색 방식별 Hit@k
+uv run bench/rag_bench.py        # 2주차: 규정 없이 vs RAG 답변 + LLM 심판 채점
 ```
 
 ## 진행 기록
@@ -54,7 +55,7 @@ uv run bench/retrieval_bench.py  # 2주차: 검색 방식별 Hit@k
 - [x] 1주차: 모델 벤치마크
 - [x] 2주차 1: ALIO 규정 5개 수집(HWP), 표 복원, 조항 단위 청크 149개
 - [x] 2주차 2: bge-m3 + Qdrant 검색, 골든셋 38문항 — 벡터 Hit@3 92%, 키워드 66%, 혼합 79%
-- [ ] 2주차 3: 근거 조항을 인용하는 RAG 답변 + 품질 평가
-- [ ] 2주차: 규정 RAG
+- [x] 2주차 3: 근거 인용 RAG + 별표 참조 확장 — 사람 채점 정답 74%, 지어낸 인용 0%, LLM 심판 신뢰도 검증 ([리포트](docs/week2-rag.md))
+- [x] 2주차: 규정 RAG
 - [ ] 3주차: 에이전트 + MCP
 - [ ] 4주차: LoRA 파인튜닝
