@@ -45,6 +45,9 @@ uv run scripts/fetch_alio.py     # 2주차: ALIO 내부규정 받기 + data/sour
 uv run scripts/build_corpus.py   # 2주차: HWP → 텍스트(표 복원) → 조항 청크
 uv run bench/retrieval_bench.py  # 2주차: 검색 방식별 Hit@k
 uv run bench/rag_bench.py        # 2주차: 규정 없이 vs RAG 답변 + LLM 심판 채점
+uv run pytest                    # 3주차: 여비 계산기 테스트
+uv run scripts/ask.py "부산 2박 3일 출장 여비 얼마야?"  # 3주차: 에이전트에게 질문
+uv run bench/agent_bench.py      # 3주차: 도구 선택·답 정확도 평가
 ```
 
 ## 진행 기록
@@ -57,5 +60,6 @@ uv run bench/rag_bench.py        # 2주차: 규정 없이 vs RAG 답변 + LLM �
 - [x] 2주차 2: bge-m3 + Qdrant 검색, 골든셋 38문항 — 벡터 Hit@3 92%, 키워드 66%, 혼합 79%
 - [x] 2주차 3: 근거 인용 RAG + 별표 참조 확장 — 사람 채점 정답 74%, 지어낸 인용 0%, LLM 심판 신뢰도 검증 ([리포트](docs/week2-rag.md))
 - [x] 2주차: 규정 RAG
+- [x] 3주차 1: 여비 계산기 도구(테스트 15개) + 규정 검색 도구 + 직접 만든 에이전트 루프 — 도구 선택 90~100%, 답 정확도 90~100% ([리포트](docs/week3-agent.md))
 - [ ] 3주차: 에이전트 + MCP
 - [ ] 4주차: LoRA 파인튜닝

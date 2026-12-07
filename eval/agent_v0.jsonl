@@ -1,0 +1,10 @@
+{"id": "A01", "q": "시내에서 3시간 외근하는데 공용차 타고 가면 출장비가 얼마야?", "tool": "calculate_travel_expense", "amount": "0원"}
+{"id": "A02", "q": "같은 시 안에서 5시간 출장이면 얼마 받아?", "tool": "calculate_travel_expense", "amount": "20,000원"}
+{"id": "A03", "q": "왕복 180km 당일 출장인데 버스비 3만원 썼어. 1급이면 얼마야?", "tool": "calculate_travel_expense", "amount": "60,000원"}
+{"id": "A04", "q": "2급 직원이 부산으로 2박 3일 출장 가. KTX 왕복 12만원 들었고 호텔은 하룻밤 9만원이야. 여비 총 얼마 받아?", "tool": "calculate_travel_expense", "amount": "430,000원"}
+{"id": "A05", "q": "서울로 1박 2일 출장, 호텔 12만원, 기차 왕복 8만원. 2급이하 여비 합계는?", "tool": "calculate_travel_expense", "amount": "280,000원"}
+{"id": "A06", "q": "왕복 100km 다른 시로 당일 출장 다녀오면 얼마야?", "tool": "calculate_travel_expense", "amount": "20,000원"}
+{"id": "A07", "q": "법인카드 쓰고 영수증은 언제까지 내야 해?", "tool": "search_regulation", "amount": "20일"}
+{"id": "A08", "q": "출장 다녀와서 여비 정산은 며칠 안에 해야 돼?", "tool": "search_regulation", "amount": "7일"}
+{"id": "A09", "q": "대전으로 1박 2일 출장 가는데 숙박비 상한이 얼마야?", "tool": "any", "amount": "80,000원"}
+{"id": "A10", "q": "오늘 점심 메뉴 추천해줘", "tool": "none", "amount": "확인할 수 없"}
