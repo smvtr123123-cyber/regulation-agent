@@ -103,3 +103,23 @@ Claude Desktop: 설정 파일 `claude_desktop_config.json`의 `mcpServers`에 �
 - 검색은 Ollama(bge-m3)가 켜져 있어야 하고, Qdrant 로컬 색인은 한 번에 한 프로세스만 열 수 있다
   (MCP 서버와 다른 검색 프로그램을 동시에 띄우면 잠금 오류 → Streamlit 단계에서 해결 예정).
 - 계산 규칙과 검색은 내 PC에서 돌고, 연결한 앱의 모델(예: Claude)에는 도구 결과 텍스트만 전달된다.
+
+---
+
+# 3주차 리포트 ④ — Streamlit 채팅 화면
+
+`app/streamlit_app.py` — LangGraph 에이전트에 웹 채팅 화면을 붙였다.
+
+![Streamlit 화면](img/week3-streamlit.jpg)
+
+| 기능 | 구현 |
+|---|---|
+| 이어지는 대화 | 브라우저 탭마다 대화방 id(thread_id)를 만들어 LangGraph 체크포인터에 전달. "그럼 서울이면?" → 부산 조건 그대로 서울 상한으로 재계산 (450,000원) |
+| 답의 근거 보기 | 답 아래 "에이전트가 쓴 도구"를 펼치면 어떤 도구를 어떤 인자로 불렀고 무슨 결과가 나왔는지 표시 |
+| 상태 표시 | 사이드바에 Ollama·모델 준비 여부, 검색 대상 규정 5개(ALIO 원문 링크·개정일) |
+| 예시 질문 | 첫 화면에 4개 버튼 |
+| 오류 처리 | Ollama 꺼짐·검색 색인 잠금 등은 화면에 오류 문구로 표시 (앱이 죽지 않음) |
+
+- 첫 질문은 약 15초(모델·임베딩 적재), 이후 4~7초.
+- 보안: `--server.address 127.0.0.1`로 내 PC에서만 열리게 했다 (기본값은 같은 와이파이의 다른 기기에서도 접속 가능).
+- 실행: `uv run streamlit run app/streamlit_app.py --server.address 127.0.0.1`

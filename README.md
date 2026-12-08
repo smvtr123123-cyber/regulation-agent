@@ -48,6 +48,7 @@ uv run bench/rag_bench.py        # 2주차: 규정 없이 vs RAG 답변 + LLM �
 uv run pytest                    # 3주차: 여비 계산기 테스트
 uv run scripts/ask.py "부산 2박 3일 출장 여비 얼마야?"  # 3주차: 에이전트에게 질문
 uv run scripts/mcp_smoke.py       # 3주차: MCP 서버 접속 시험
+uv run streamlit run app/streamlit_app.py --server.address 127.0.0.1  # 3주차: 채팅 화면
 uv run bench/agent_bench.py --impl graph  # 3주차: 도구 선택·답 정확도 평가 (loop=직접 구현, graph=LangGraph)
 ```
 
@@ -64,5 +65,6 @@ uv run bench/agent_bench.py --impl graph  # 3주차: 도구 선택·답 정확�
 - [x] 3주차 1: 여비 계산기 도구(테스트 15개) + 규정 검색 도구 + 직접 만든 에이전트 루프 — 도구 선택 90~100%, 답 정확도 90~100% ([리포트](docs/week3-agent.md))
 - [x] 3주차 2: LangGraph 버전 — 정확도 동일, 대화 기억(체크포인터)·금액 검사 노드 추가 ([리포트](docs/week3-agent.md))
 - [x] 3주차 3: MCP 서버 — 여비 계산·규정 검색 도구와 규정 목록 자료 공개, 표준 클라이언트로 접속 확인
-- [ ] 3주차: 에이전트 + MCP
+- [x] 3주차 4: Streamlit 채팅 화면 — 대화 기억, 도구 사용 기록 펼쳐 보기, 규정 출처 표시
+- [ ] 3주차: 에이전트 + MCP (남은 것: 법령 API 도구)
 - [ ] 4주차: LoRA 파인튜닝
