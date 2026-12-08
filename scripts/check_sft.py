@@ -27,6 +27,24 @@ SFT = ROOT / "data/sft"
 TOTAL = re.compile(r"총 ([\d,]+원)")
 
 
+# 8B가 만든 규정 질문 중 걸러낼 것
+META_Q = ("이 조항", "본 조항", "해당 조항", "이 규정", "이 지침", "위 조항")  # 조항을 보고 만든 티가 나는 질문
+MONEY_CHUNKS = ("여비규정:별표1", "여비규정:별표2", "여비규정:별표3", "여비규정:별표4", "여비규정:제16조", "여비규정:제19조")
+
+
+def drop_reason(row: dict) -> str | None:
+    if row["kind"] != "search":
+        return None
+    q, a = row["messages"][1]["content"], row["messages"][4]["content"]
+    if any(x in q for x in META_Q):
+        return "조항을 가리키는 질문"
+    if "얼마" in q and row["meta"]["chunk"].split("#")[0] in MONEY_CHUNKS:
+        return "국내 여비 금액 질문(계산기 몫)"
+    if "확인할 수 없" in a:
+        return "거절성 답변"
+    return None
+
+
 def bigrams(s: str) -> set[str]:
     s = s.replace(" ", "")
     return {s[i:i + 2] for i in range(len(s) - 1)}
@@ -62,6 +80,16 @@ def main() -> None:
         p = SFT / name
         if p.exists():
             rows += [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
+    dropped = Counter()
+    kept = []
+    for r in rows:
+        why = drop_reason(r)
+        if why:
+            dropped[why] += 1
+        else:
+            kept.append(r)
+    rows = kept
+    print("걸러낸 규정 질문:", dict(dropped) or "없음")
     evals = [(json.loads(x)["id"], bigrams(json.loads(x)["q"]))
              for x in (ROOT / "eval/agent_v1.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
 
