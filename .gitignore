@@ -20,3 +20,4 @@ data/processed/
 
 # 검색 색인 (scripts로 다시 만들 수 있음)
 data/index/
+data/sft/
