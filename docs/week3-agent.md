@@ -67,3 +67,39 @@ graph TD
 - 도구 2~3개, 한 번 묻고 끝나는 단순 에이전트 → 직접 구현이 더 읽기 쉽고 디버깅도 쉽다.
 - 대화 기억, 검사·승인 단계, 분기, 중단 후 재개가 필요하면 → LangGraph. 상태 저장(체크포인터)과 흐름 그림을 거저 얻는다.
 - 실무 면접 포인트: "프레임워크부터 쓰지 않고 루프를 직접 만들어 본 뒤, 필요해진 기능(기억·검사 노드) 때문에 LangGraph로 옮겼다."
+
+---
+
+# 3주차 리포트 ③ — MCP 서버
+
+`src/regulation_agent/mcp_server.py` — 여비 계산기와 규정 검색을 **MCP(Model Context Protocol)** 표준으로 공개했다.
+
+## 왜 MCP인가
+지금까지 도구는 우리 에이전트 코드 안에서만 쓸 수 있었다. MCP 서버로 감싸면 Claude Desktop, Claude Code, Cursor 등
+**MCP를 지원하는 어떤 AI 앱이든** 이 도구를 꽂아 쓸 수 있다. 앱마다 도구 연결 코드를 새로 짤 필요가 없어진다.
+
+| 공개 항목 | 종류 | 내용 |
+|---|---|---|
+| `calculate_travel_expense` | 도구(tool) | 여비 계산, 항목별 근거 조항. 직급·지역·시내/시외는 선택지로 제한 |
+| `search_regulation` | 도구(tool) | 조항 원문 검색 (bge-m3 + 별표 참조 확장) |
+| `regulations://sources` | 자료(resource) | 규정 목록·개정일·출처·라이선스 |
+
+- 두 도구 모두 `readOnlyHint=true` 표시 → 앱이 "읽기만 하는 안전한 도구"로 알 수 있다.
+- 입력 검증은 SDK가 타입 정보로 자동 처리: `grade="사원"` 같은 잘못된 값은 실행 전에 오류로 거절된다.
+
+## 확인 (`scripts/mcp_smoke.py`)
+실제 AI 앱과 같은 방식으로 서버 프로세스를 띄우고(stdio) 접속해 확인했다:
+초기화 → 도구 2개·자료 1개 목록 → 계산기 호출(부산 2박 3일 430,000원) → 검색 호출(법인카드 제8조) → 잘못된 인자 거절 → 규정 목록 읽기.
+
+## 다른 앱에 연결하는 법
+Claude Code (이 저장소 폴더에서):
+```
+claude mcp add regulation-agent -- uv run --directory "<저장소 경로>" python -m regulation_agent.mcp_server
+```
+Claude Desktop: 설정 파일 `claude_desktop_config.json`의 `mcpServers`에 같은 명령을 등록.
+
+## 주의
+- stdio 방식은 표준출력이 통신 통로라, 서버 코드에서 `print()`를 쓰면 통신이 깨진다.
+- 검색은 Ollama(bge-m3)가 켜져 있어야 하고, Qdrant 로컬 색인은 한 번에 한 프로세스만 열 수 있다
+  (MCP 서버와 다른 검색 프로그램을 동시에 띄우면 잠금 오류 → Streamlit 단계에서 해결 예정).
+- 계산 규칙과 검색은 내 PC에서 돌고, 연결한 앱의 모델(예: Claude)에는 도구 결과 텍스트만 전달된다.
