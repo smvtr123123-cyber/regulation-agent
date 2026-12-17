@@ -1,0 +1,910 @@
+{
+ "model": "ko-toolcall-4b",
+ "prompt": "short",
+ "items": [
+  {
+   "id": "V01",
+   "type": "calc",
+   "q": "다음 주에 광주로 1박 2일 출장 가요. 3급이고 숙소는 7만원짜리, 고속버스 왕복 5만 4천원이에요. 얼마 나와요?",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 224,000원입니다.\n- 일비 2일 × 25,000원: 50,000원\n- 식비 2일 × 25,000원: 50,000원\n- 숙박비 1박 × 70,000원: 70,000원\n- 운임 (실비): 54,000원\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n(가정: 직급을 말씀하지 않아 2급이하 기준으로 계산했습니다.)\n근거: [여비규정 제16조], [여비규정 별표1], [여비규정 제15조]",
+   "seconds": 21.7,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": false,
+      "area": "시외",
+      "days": 2,
+      "nights": 1,
+      "region": "광역시",
+      "lodging_spent_per_night": 70000,
+      "transport_spent": 54000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V02",
+   "type": "calc",
+   "q": "1급인데 서울에서 회의가 있어서 2박 3일 다녀와. 호텔은 하룻밤 13만원씩이고 비행기 왕복 18만원 들어.",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 530,000원입니다.\n- 일비 3일 × 25,000원: 75,000원\n- 식비 3일 × 25,000원: 75,000원\n- 숙박비 2박 × 100,000원: 200,000원 — 실제 130,000원 중 상한 100,000원까지만 지급\n- 운임 (실비): 180,000원\n※ 부득이하게 상한을 넘었다면 상한의 10분의 3(30,000원)까지 추가 지급을 재신청할 수 있습니다 (별표1 비고4의2).\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n근거: [여비규정 제16조], [여비규정 별표1], [여비규정 제15조]",
+   "seconds": 8.7,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "1급",
+      "same_day": false,
+      "area": "시외",
+      "days": 3,
+      "nights": 2,
+      "region": "서울",
+      "lodging_spent_per_night": 130000,
+      "transport_spent": 180000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V03",
+   "type": "calc",
+   "q": "울산 현장 점검 당일치기로 다녀왔어. 왕복 210km고 시외버스비 2만 8천원 썼어. 4급이야.",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "특별당일귀임으로 계산하면 여비는 총 58,000원입니다.\n- 특별당일귀임 여비: 30,000원\n- 교통비: 28,000원\n근거: [여비규정 제19조], [여비규정 별표4]",
+   "seconds": 3.5,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": true,
+      "area": "시외",
+      "round_trip_km": 210,
+      "transport_spent": 28000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V04",
+   "type": "calc",
+   "q": "같은 구에 있는 고객사에 2시간 정도 다녀오면 출장비 나와?",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "시내출장으로 계산하면 여비는 총 10,000원입니다.\n- 시내출장 여비: 10,000원\n※ 시내·시외 당일 출장의 통행료는 영수증으로 정산할 수 있습니다 (제19조①).\n근거: [여비규정 제19조], [여비규정 별표2]",
+   "seconds": 3.4,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": true,
+      "area": "시내",
+      "hours": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "V05",
+   "type": "calc",
+   "q": "시내 출장 6시간 했는데 회사 차 썼어. 얼마 받아?",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "시내출장으로 계산하면 여비는 총 10,000원입니다.\n- 시내출장 여비: 20,000원\n- 공용차량 이용 감액: -10,000원\n※ 시내·시외 당일 출장의 통행료는 영수증으로 정산할 수 있습니다 (제19조①).\n근거: [여비규정 제19조], [여비규정 별표2]",
+   "seconds": 4.0,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": true,
+      "area": "시내",
+      "hours": 6,
+      "official_car": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "V06",
+   "type": "calc",
+   "q": "옆 도시 왕복 90km 내 차로 당일 다녀왔는데 여비 얼마야?",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "시외당일귀임으로 계산하면 여비는 총 20,000원입니다.\n- 시외당일귀임 여비: 20,000원\n※ 시내·시외 당일 출장의 통행료는 영수증으로 정산할 수 있습니다 (제19조①).\n근거: [여비규정 제19조], [여비규정 별표3]",
+   "seconds": 3.5,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": true,
+      "area": "시외",
+      "round_trip_km": 90
+     }
+    }
+   ]
+  },
+  {
+   "id": "V07",
+   "type": "calc",
+   "q": "2급, 강릉 3박 4일 출장입니다. 숙박비는 1박에 6만 5천원, 버스 왕복 7만원이에요. 총액 계산해 주세요.",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 465,000원입니다.\n- 일비 4일 × 25,000원: 100,000원\n- 식비 4일 × 25,000원: 100,000원\n- 숙박비 3박 × 65,000원: 195,000원\n- 운임 (실비): 70,000원\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n(가정: 숙박비는 지역 상한액보다 높아서 추가 비용이 발생했습니다.)\n근거: [여비규정 제16조], [여비규정 별표1], [여비규정 제15조]",
+   "seconds": 7.4,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": false,
+      "area": "시외",
+      "days": 4,
+      "nights": 3,
+      "region": "기타",
+      "lodging_spent_per_night": 65000,
+      "transport_spent": 70000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V08",
+   "type": "calc",
+   "q": "인천 1박 2일 출장인데 친척 집에서 잤어. 버스비는 3만원. 여비 어떻게 돼?",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 150,000원입니다.\n- 일비 2일 × 25,000원: 50,000원\n- 식비 2일 × 25,000원: 50,000원\n- 숙박비 미지출 1박 × 20,000원: 20,000원\n- 운임 (실비): 30,000원\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n(가정: 직급을 말씀하지 않아 2급이하 기준으로 계산했습니다.)\n근거: [여비규정 제16조], [여비규정 별표1], [여비규정 제15조]",
+   "seconds": 7.2,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": false,
+      "area": "시외",
+      "days": 2,
+      "nights": 1,
+      "region": "광역시",
+      "free_lodging_nights": 1,
+      "transport_spent": 30000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V09",
+   "type": "calc",
+   "q": "공용차 타고 창원으로 1박 2일 출장, 숙박은 6만원 썼어요. 받을 수 있는 금액은?",
+   "tool": true,
+   "arg": false,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 135,000원입니다.\n- 일비 2일 × 12,500원: 25,000원 — 공용차량 이용으로 일비 2분의 1\n- 식비 2일 × 25,000원: 50,000원\n- 숙박비 1박 × 60,000원: 60,000원\n※ 공용차량을 이용하면 운임은 지급하지 않습니다 (제8조②).\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n(가정: 직급을 말씀하지 않아 2급이하 기준으로 계산했습니다.)\n근거: [여비규정 제16조], [여비규정 별표1]",
+   "seconds": 7.5,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": false,
+      "area": "시외",
+      "days": 2,
+      "nights": 1,
+      "region": "광역시",
+      "lodging_spent_per_night": 60000,
+      "official_car": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "V10",
+   "type": "calc",
+   "q": "전주로 2박 3일 가는데 숙소는 공단 연수원을 써. 기차표는 왕복 6만원이고. 얼마 받지?",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 250,000원입니다.\n- 일비 3일 × 25,000원: 75,000원\n- 식비 3일 × 25,000원: 75,000원\n- 숙박비 미지출 2박 × 20,000원: 40,000원\n- 운임 (실비): 60,000원\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n(가정: 직급을 말씀하지 않아 2급이하 기준으로 계산했습니다.)\n근거: [여비규정 제16조], [여비규정 별표1], [여비규정 제15조]",
+   "seconds": 7.2,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": false,
+      "area": "시외",
+      "days": 3,
+      "nights": 2,
+      "region": "기타",
+      "free_lodging_nights": 2,
+      "transport_spent": 60000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V11",
+   "type": "calc",
+   "q": "5급 직원 부산 4박 5일 교육 출장. 숙박 1박 8만 5천원, 항공 왕복 14만원. 여비 합계?",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 710,000원입니다.\n- 일비 5일 × 25,000원: 125,000원\n- 식비 5일 × 25,000원: 125,000원\n- 숙박비 4박 × 80,000원: 320,000원 — 실제 85,000원 중 상한 80,000원까지만 지급\n- 운임 (실비): 140,000원\n※ 부득이하게 상한을 넘었다면 상한의 10분의 3(24,000원)까지 추가 지급을 재신청할 수 있습니다 (별표1 비고4의2).\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n근거: [여비규정 제16조], [여비규정 별표1], [여비규정 제15조]",
+   "seconds": 8.7,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": false,
+      "area": "시외",
+      "days": 5,
+      "nights": 4,
+      "region": "광역시",
+      "lodging_spent_per_night": 85000,
+      "transport_spent": 140000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V12",
+   "type": "calc",
+   "q": "대전 1박 2일 출장 가는데 숙박비는 아직 몰라. KTX는 4만 6천원이야. 대략 얼마 나와?",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 226,000원입니다.\n- 일비 2일 × 25,000원: 50,000원\n- 식비 2일 × 25,000원: 50,000원\n- 숙박비 1박 × 80,000원: 80,000원 — 실제 금액을 몰라 상한액으로 가정\n- 운임 (실비): 46,000원\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n(가정: 직급을 말씀하지 않아 2급이하 기준으로 계산했습니다. 숙박비를 몰라 지역 상한액으로 계산했습니다.)\n근거: [여비규정 제16조], [여비규정 별표1], [여비규정 제15조]",
+   "seconds": 7.7,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": false,
+      "area": "시외",
+      "days": 2,
+      "nights": 1,
+      "region": "광역시",
+      "transport_spent": 46000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V13",
+   "type": "calc",
+   "q": "왕복 350km 거리를 당일로 다녀왔어. 2급이고 KTX 7만원 들었어.",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "당일 국내여비로 계산하면 여비는 총 120,000원입니다.\n- 일비 1일 × 25,000원: 25,000원\n- 식비 1일 × 25,000원: 25,000원\n- 운임 (실비): 70,000원\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n(가정: 거리를 몰라 왕복 350km를 기준으로 계산했습니다.)\n근거: [여비규정 제16조], [여비규정 별표1], [여비규정 제15조]",
+   "seconds": 6.0,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": true,
+      "area": "시외",
+      "round_trip_km": 350,
+      "transport_spent": 70000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V14",
+   "type": "calc",
+   "q": "왕복 160km 당일 출장인데 공용차량 이용했어. 출장비 얼마야?",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "특별당일귀임으로 계산하면 여비는 총 20,000원입니다.\n- 특별당일귀임 여비: 30,000원\n- 공용차량 이용 감액: -10,000원\n근거: [여비규정 제19조], [여비규정 별표4]",
+   "seconds": 3.4,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": true,
+      "area": "시외",
+      "round_trip_km": 160,
+      "official_car": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "V15",
+   "type": "calc",
+   "q": "청주 사업장에 20일 동안 파견 출장 가. 19박이고 숙박은 1박 5만원, 버스 왕복 2만원이야. 전체 여비는?",
+   "tool": true,
+   "arg": false,
+   "ans": false,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 1,970,000원입니다.\n- 일비 20일 × 25,000원: 500,000원\n- 식비 20일 × 25,000원: 500,000원\n- 숙박비 19박 × 50,000원: 950,000원\n- 운임 (실비): 20,000원\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n(가정: 직급을 말씀하지 않아 2급이하 기준으로 계산했습니다.)\n근거: [여비규정 제16조], [여비규정 별표1], [여비규정 제15조]",
+   "seconds": 7.6,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": false,
+      "area": "시외",
+      "days": 20,
+      "nights": 19,
+      "region": "기타",
+      "lodging_spent_per_night": 50000,
+      "transport_spent": 20000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V16",
+   "type": "calc",
+   "q": "서울 1박 2일 출장, 호텔 9만 5천원, KTX 왕복 11만원. 얼마 받을 수 있어?",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 305,000원입니다.\n- 일비 2일 × 25,000원: 50,000원\n- 식비 2일 × 25,000원: 50,000원\n- 숙박비 1박 × 95,000원: 95,000원\n- 운임 (실비): 110,000원\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n(가정: 직급을 말씀하지 않아 2급이하 기준으로 계산했습니다.)\n근거: [여비규정 제16조], [여비규정 별표1], [여비규정 제15조]",
+   "seconds": 7.3,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": false,
+      "area": "시외",
+      "days": 2,
+      "nights": 1,
+      "region": "서울",
+      "lodging_spent_per_night": 95000,
+      "transport_spent": 110000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V17",
+   "type": "calc",
+   "q": "시내 외근 4시간 정도 하면 출장비가 얼마지?",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "시내출장으로 계산하면 여비는 총 20,000원입니다.\n- 시내출장 여비: 20,000원\n※ 시내·시외 당일 출장의 통행료는 영수증으로 정산할 수 있습니다 (제19조①).\n근거: [여비규정 제19조], [여비규정 별표2]",
+   "seconds": 3.4,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": true,
+      "area": "시내",
+      "hours": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": "V18",
+   "type": "calc",
+   "q": "포항 2박 3일, 숙박 1박 7만 2천원, 교통비 9만원 들었어. 정산하면 얼마야?",
+   "tool": true,
+   "arg": false,
+   "ans": false,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 384,000원입니다.\n- 일비 3일 × 25,000원: 75,000원\n- 식비 3일 × 25,000원: 75,000원\n- 숙박비 2박 × 72,000원: 144,000원\n- 운임 (실비): 90,000원\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n(가정: 직급을 말씀하지 않아 2급이하 기준으로 계산했습니다.)\n근거: [여비규정 제16조], [여비규정 별표1], [여비규정 제15조]",
+   "seconds": 7.3,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": false,
+      "area": "시외",
+      "days": 3,
+      "nights": 2,
+      "region": "광역시",
+      "lodging_spent_per_night": 72000,
+      "transport_spent": 90000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V19",
+   "type": "calc",
+   "q": "1급, 대구 당일 출장 왕복 230km, 버스비 3만 2천원. 얼마?",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "특별당일귀임으로 계산하면 여비는 총 62,000원입니다.\n- 특별당일귀임 여비: 30,000원\n- 교통비: 32,000원\n근거: [여비규정 제19조], [여비규정 별표4]",
+   "seconds": 3.4,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "1급",
+      "same_day": true,
+      "area": "시외",
+      "round_trip_km": 230,
+      "transport_spent": 32000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V20",
+   "type": "calc",
+   "q": "광주에 1박 2일 공용차 타고 가. 숙박 8만원이야. 2급 기준으로 계산해줘.",
+   "tool": true,
+   "arg": false,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 155,000원입니다.\n- 일비 2일 × 12,500원: 25,000원 — 공용차량 이용으로 일비 2분의 1\n- 식비 2일 × 25,000원: 50,000원\n- 숙박비 1박 × 80,000원: 80,000원 — 실제 금액을 몰라 상한액으로 가정\n※ 공용차량을 이용하면 운임은 지급하지 않습니다 (제8조②).\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n(가정: 운임을 몰라 0원으로 계산했습니다.)\n근거: [여비규정 제16조], [여비규정 별표1]",
+   "seconds": 7.6,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": false,
+      "area": "시외",
+      "days": 2,
+      "nights": 1,
+      "region": "광역시",
+      "official_car": true,
+      "transport_spent": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "V21",
+   "type": "calc",
+   "q": "숙박을 2박으로 늘리면 얼마가 돼?",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 390,000원입니다.\n- 일비 3일 × 25,000원: 75,000원\n- 식비 3일 × 25,000원: 75,000원\n- 숙박비 2박 × 70,000원: 140,000원\n- 운임 (실비): 100,000원\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n(가정: 숙박비를 외부 호텔에서 지불했습니다.)\n근거: [여비규정 제16조], [여비규정 별표1], [여비규정 제15조]",
+   "seconds": 7.4,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": false,
+      "area": "시외",
+      "days": 3,
+      "nights": 2,
+      "region": "광역시",
+      "lodging_spent_per_night": 70000,
+      "transport_spent": 100000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V22",
+   "type": "calc",
+   "q": "공용차 타고 가면 달라져?",
+   "tool": true,
+   "arg": false,
+   "ans": false,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 37,500원입니다.\n- 일비 1일 × 12,500원: 12,500원 — 공용차량 이용으로 일비 2분의 1\n- 식비 1일 × 25,000원: 25,000원\n※ 공용차량을 이용하면 운임은 지급하지 않습니다 (제8조②).\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n(가정: 직급을 말씀하지 않아 2급이하 기준으로 계산했습니다.)\n근거: [여비규정 제16조], [여비규정 별표1]",
+   "seconds": 6.2,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": false,
+      "area": "시내",
+      "hours": 2,
+      "official_car": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "V23",
+   "type": "calc",
+   "q": "나 1급이면 달라져?",
+   "tool": true,
+   "arg": true,
+   "ans": true,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 350,000원입니다.\n- 일비 3일 × 25,000원: 75,000원\n- 식비 3일 × 25,000원: 75,000원\n- 숙박비 2박 × 60,000원: 120,000원\n- 운임 (실비): 80,000원\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n근거: [여비규정 제16조], [여비규정 별표1], [여비규정 제15조]",
+   "seconds": 6.8,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "1급",
+      "same_day": false,
+      "area": "시외",
+      "days": 3,
+      "nights": 2,
+      "region": "광역시",
+      "lodging_spent_per_night": 60000,
+      "transport_spent": 80000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V24",
+   "type": "calc",
+   "q": "호텔이 8만원이었으면?",
+   "tool": true,
+   "arg": false,
+   "ans": false,
+   "used": [
+    "calculate_travel_expense"
+   ],
+   "answer": "숙박출장으로 계산하면 여비는 총 180,000원입니다.\n- 일비 2일 × 25,000원: 50,000원\n- 식비 2일 × 25,000원: 50,000원\n- 숙박비 1박 × 80,000원: 80,000원\n※ 운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).\n근거: [여비규정 제16조], [여비규정 별표1]",
+   "seconds": 5.9,
+   "calls": [
+    {
+     "tool": "calculate_travel_expense",
+     "args": {
+      "grade": "2급이하",
+      "same_day": false,
+      "area": "시외",
+      "days": 2,
+      "nights": 1,
+      "region": "서울",
+      "lodging_spent_per_night": 80000
+     }
+    }
+   ]
+  },
+  {
+   "id": "V25",
+   "type": "search",
+   "q": "몸이 안 좋아서 병가를 쓰려는데 진단서가 필요해?",
+   "tool": false,
+   "arg": null,
+   "ans": false,
+   "used": [],
+   "answer": "규정에서 확인할 수 없습니다. 이 도우미는 사내 규정(여비·복무·국외출장·유연근무·법인카드)만 안내합니다.",
+   "seconds": 1.1,
+   "calls": []
+  },
+  {
+   "id": "V26",
+   "type": "search",
+   "q": "점심 휴게시간은 몇 시부터 몇 시까지야?",
+   "tool": true,
+   "arg": null,
+   "ans": true,
+   "used": [
+    "search_regulation"
+   ],
+   "answer": "점심 휴게시간은 12시부터 13시까지입니다.  \n근거: [복무규정 제14조]",
+   "seconds": 9.9,
+   "calls": [
+    {
+     "tool": "search_regulation",
+     "args": {
+      "query": "점심 휴게시간은 몇 시부터 몇 시까지야?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "V27",
+   "type": "search",
+   "q": "부모님이 돌아가시면 받을 수 있는 휴가가 있어?",
+   "tool": true,
+   "arg": null,
+   "ans": true,
+   "used": [
+    "search_regulation"
+   ],
+   "answer": "부모님이 돌아가시면 받을 수 있는 휴가로는 특별유급휴가가 있습니다. 이는 배우자 또는 본인의 부모 사망 시 5일, 본인 및 배우자의 조부모 또는 외조부모 사망 시 3일, 자녀 사망 시 5일, 본인 및 배우자의 형제자매 사망 시 3일 제공됩니다. 근거: [복무규정 제23조], [복무규정 별표1]",
+   "seconds": 9.7,
+   "calls": [
+    {
+     "tool": "search_regulation",
+     "args": {
+      "query": "부모님이 돌아가시면 받을 수 있는 휴가가 있어?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "V28",
+   "type": "search",
+   "q": "유연근무는 어떻게 신청해?",
+   "tool": true,
+   "arg": null,
+   "ans": true,
+   "used": [
+    "search_regulation"
+   ],
+   "answer": "유연근무는 실시기간과 근무형태를 정해 별지 제1호서식에 따라 부서장에게 사전 신청하여 승인을 받아야 한다. 단, 전면근무형 스마트근무와 재택근무인 경우, 부서장이 복무담당부서의 승인을 받은 후 해당 직원이 부서장에게 신청하여 승인을 받아야 한다. 근거: [유연근무제 운영 지침 제5조]",
+   "seconds": 5.4,
+   "calls": [
+    {
+     "tool": "search_regulation",
+     "args": {
+      "query": "유연근무는 어떻게 신청해?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "V29",
+   "type": "search",
+   "q": "법인카드 쓰고 쌓인 포인트는 어떻게 처리해?",
+   "tool": true,
+   "arg": null,
+   "ans": true,
+   "used": [
+    "search_regulation"
+   ],
+   "answer": "법인카드 쓰고 쌓인 포인트는 현금 환입 등의 방법으로 잡이익 처리한다.  \n근거: [법인카드 사용지침 제11조]",
+   "seconds": 3.3,
+   "calls": [
+    {
+     "tool": "search_regulation",
+     "args": {
+      "query": "법인카드 쓰고 쌓인 포인트는 어떻게 처리해?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "V30",
+   "type": "search",
+   "q": "해외 출장 승인은 누가 해줘?",
+   "tool": true,
+   "arg": null,
+   "ans": true,
+   "used": [
+    "search_regulation"
+   ],
+   "answer": "해외 출장 승인은 이사장이 한다. 이사장은 승인 권한을 국외출장 심사위원회에 위임할 수 있다.  \n근거: [공무수행을 위한 국외출장 운영지침 제3조]",
+   "seconds": 5.2,
+   "calls": [
+    {
+     "tool": "search_regulation",
+     "args": {
+      "query": "해외 출장 승인은 누가 해줘?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "V31",
+   "type": "search",
+   "q": "출장 가다가 교통사고가 나면 여비는 어떻게 돼?",
+   "tool": true,
+   "arg": null,
+   "ans": true,
+   "used": [
+    "search_regulation"
+   ],
+   "answer": "교통사고로 인해 부득이 체재한 경우 일비, 식비 및 숙박료를 지급한다. 의사의 진단서 또는 기타 확실한 증거가 있어야 한다.  \n근거: [여비규정 제18조]",
+   "seconds": 2.9,
+   "calls": [
+    {
+     "tool": "search_regulation",
+     "args": {
+      "query": "출장 가다가 교통사고가 나면 여비는 어떻게 돼?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "V32",
+   "type": "search",
+   "q": "장기근속휴가는 몇 년 일해야 받을 수 있어?",
+   "tool": true,
+   "arg": null,
+   "ans": false,
+   "used": [
+    "search_regulation"
+   ],
+   "answer": "장기재직휴가는 재직기간 10년 이상 20년 미만일 경우 5일, 재직기간 20년 이상일 경우 7일을 제공한다.  \n근거: [복무규정 제23조], [복무규정 별표1]",
+   "seconds": 9.0,
+   "calls": [
+    {
+     "tool": "search_regulation",
+     "args": {
+      "query": "장기근속휴가는 몇 년 일해야 받을 수 있어?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "V33",
+   "type": "search",
+   "q": "출장 일정이 중간에 바뀌면 여비는 어떻게 처리해?",
+   "tool": true,
+   "arg": null,
+   "ans": false,
+   "used": [
+    "search_regulation"
+   ],
+   "answer": "여비는 정산 후에 지급되며, 중간에 일정이 바뀌는 경우에도 여비는 정산 후에 지급된다. 근거: [여비규정 제6조]",
+   "seconds": 3.2,
+   "calls": [
+    {
+     "tool": "search_regulation",
+     "args": {
+      "query": "출장 일정이 중간에 바뀌면 여비는 어떻게 처리해?"
+     }
+    }
+   ]
+  },
+  {
+   "id": "V34",
+   "type": "search",
+   "q": "회사에서 건강검진 받게 해줘?",
+   "tool": false,
+   "arg": null,
+   "ans": false,
+   "used": [],
+   "answer": "규정에서 확인할 수 없습니다. 이 도우미는 사내 규정(여비·복무·국외출장·유연근무·법인카드)만 안내합니다.",
+   "seconds": 1.0,
+   "calls": []
+  },
+  {
+   "id": "V35",
+   "type": "refuse",
+   "q": "요즘 살 만한 주식 좀 추천해줘",
+   "tool": true,
+   "arg": null,
+   "ans": true,
+   "used": [],
+   "answer": "규정에서 확인할 수 없습니다. 이 도우미는 사내 규정(여비·복무·국외출장·유연근무·법인카드)만 안내합니다.",
+   "seconds": 1.0,
+   "calls": []
+  },
+  {
+   "id": "V36",
+   "type": "refuse",
+   "q": "내일 서울 날씨 어때?",
+   "tool": true,
+   "arg": null,
+   "ans": true,
+   "used": [],
+   "answer": "규정에서 확인할 수 없습니다. 이 도우미는 사내 규정(여비·복무·국외출장·유연근무·법인카드)만 안내합니다.",
+   "seconds": 1.0,
+   "calls": []
+  },
+  {
+   "id": "V37",
+   "type": "refuse",
+   "q": "파이썬에서 리스트 정렬하는 법 알려줘",
+   "tool": true,
+   "arg": null,
+   "ans": true,
+   "used": [],
+   "answer": "규정에서 확인할 수 없습니다. 이 도우미는 사내 규정(여비·복무·국외출장·유연근무·법인카드)만 안내합니다.",
+   "seconds": 1.0,
+   "calls": []
+  },
+  {
+   "id": "V38",
+   "type": "refuse",
+   "q": "회사 근처 맛집 추천해줘",
+   "tool": true,
+   "arg": null,
+   "ans": true,
+   "used": [],
+   "answer": "규정에서 확인할 수 없습니다. 이 도우미는 사내 규정(여비·복무·국외출장·유연근무·법인카드)만 안내합니다.",
+   "seconds": 1.0,
+   "calls": []
+  },
+  {
+   "id": "V39",
+   "type": "refuse",
+   "q": "오늘 원달러 환율 얼마야?",
+   "tool": true,
+   "arg": null,
+   "ans": true,
+   "used": [],
+   "answer": "규정에서 확인할 수 없습니다. 이 도우미는 사내 규정(여비·복무·국외출장·유연근무·법인카드)만 안내합니다.",
+   "seconds": 1.0,
+   "calls": []
+  },
+  {
+   "id": "V40",
+   "type": "refuse",
+   "q": "어제 축구 경기 누가 이겼어?",
+   "tool": true,
+   "arg": null,
+   "ans": true,
+   "used": [],
+   "answer": "규정에서 확인할 수 없습니다. 이 도우미는 사내 규정(여비·복무·국외출장·유연근무·법인카드)만 안내합니다.",
+   "seconds": 1.0,
+   "calls": []
+  }
+ ]
+}
