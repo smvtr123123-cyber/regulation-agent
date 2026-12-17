@@ -37,6 +37,8 @@ import os
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"   # T4 2장 중 1장만: 4bit 모델은 여러 장 자동 분산(DataParallel)이 안 된다
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"   # 긴 대화에서 메모리 조각화로 OOM 나는 것을 줄인다
+# Kaggle 기본 이미지의 torchao 0.10은 최신 peft가 거부한다 (V3가 학습 284분 뒤 합치기에서 ImportError). 우리는 안 쓰므로 지운다
+!pip uninstall -y -q torchao
 !pip install -q "transformers>=4.53,<5" "peft>=0.15,<1" "bitsandbytes>=0.45" "accelerate>=1.6"
 """)
 
@@ -313,19 +315,69 @@ md("""
 """)
 
 
-nb = {
-    "cells": [
-        {"cell_type": t, "metadata": {}, "source": s.splitlines(keepends=True),
-         **({"outputs": [], "execution_count": None} if t == "code" else {})}
-        for t, s in CELLS
-    ],
-    "metadata": {
-        "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-        "language_info": {"name": "python"},
-        "kaggle": {"accelerator": "nvidiaTeslaT4", "isInternetEnabled": True, "isGpuEnabled": True},
-    },
-    "nbformat": 4, "nbformat_minor": 5,
-}
-out = pathlib.Path(__file__).with_name("week4_qlora_kaggle.ipynb")
-out.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
-print(out, len(CELLS), "cells")
+def save(name: str, cells: list[tuple[str, str]], gpu: bool) -> None:
+    nb = {
+        "cells": [
+            {"cell_type": t, "metadata": {}, "source": s.splitlines(keepends=True),
+             **({"outputs": [], "execution_count": None} if t == "code" else {})}
+            for t, s in cells
+        ],
+        "metadata": {
+            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+            "language_info": {"name": "python"},
+            "kaggle": {"accelerator": "nvidiaTeslaT4" if gpu else "none", "isInternetEnabled": True, "isGpuEnabled": gpu},
+        },
+        "nbformat": 4, "nbformat_minor": 5,
+    }
+    out = pathlib.Path(__file__).with_name(name)
+    out.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(out, len(cells), "cells")
+
+
+save("week4_qlora_kaggle.ipynb", CELLS, gpu=True)
+
+
+# ---- 합치기·변환 전용 노트북: 이미 학습한 어댑터(학습 노트북 Output)로 GGUF만 만든다 ----
+MERGE_START = len(CELLS)
+md("""
+# 4주차 · 학습된 LoRA 어댑터 → GGUF (재학습 없이)
+
+학습 노트북(`week4_qlora_kaggle`)의 출력에 있는 `lora-adapter/`를 베이스 모델에 합치고 GGUF(Q4_K_M)로 만든다.
+학습 노트북이 합치기 단계에서 멈췄을 때 284분 학습을 다시 하지 않으려고 만든 노트북이다. GPU는 필요 없다(CPU 약 20~40분).
+
+**실행 전 설정 (오른쪽 패널)**
+1. Accelerator: **None** (CPU)
+2. Internet: **On**
+3. Input: **Add Input → Your Work → Notebooks → `week4_qlora_kaggle`** (학습 노트북의 출력)
+""")
+
+code("""
+!pip uninstall -y -q torchao
+!pip install -q "transformers>=4.53,<5" "peft>=0.15,<1" "accelerate>=1.6"
+""")
+
+code("""
+import glob, os, shutil, json
+BASE = "Qwen/Qwen3-4B-Instruct-2507"
+OUT = "/kaggle/working"
+GGUF = f"{OUT}/ko-toolcall-4b-Q4_K_M.gguf"
+found = glob.glob("/kaggle/input/**/lora-adapter/adapter_config.json", recursive=True)
+assert found, "Input에 학습 노트북(week4_qlora_kaggle)의 출력을 추가하세요"
+ADAPTER = os.path.dirname(found[0])
+print("어댑터:", ADAPTER, os.listdir(ADAPTER))
+for name in ("train_report.json", "loss.png"):   # 학습 기록도 같은 Output에 모아 둔다
+    src = os.path.join(os.path.dirname(ADAPTER), name)
+    if os.path.exists(src):
+        shutil.copy(src, OUT)
+if os.path.exists(f"{OUT}/train_report.json"):
+    print(json.dumps(json.load(open(f"{OUT}/train_report.json")), ensure_ascii=False, indent=1))
+""")
+
+# 학습 노트북의 6절(합치기, GGUF) 셀을 그대로 다시 쓰되, 학습 변수 정리 줄은 뺀다
+merge_cell = next(c for c in CELLS if "merge_and_unload" in c[1])
+gguf_cell = next(c for c in CELLS if "llama-quantize" in c[1])
+CELLS.append(("code", merge_cell[1].replace("del trainer, model\ngc.collect(); torch.cuda.empty_cache()\n", "import torch\nfrom transformers import AutoModelForCausalLM, AutoTokenizer\ntok = AutoTokenizer.from_pretrained(ADAPTER)\n")))
+assert "AutoTokenizer" in CELLS[-1][1] and "del trainer" not in CELLS[-1][1]
+CELLS.append(gguf_cell)
+CELLS.append(("markdown", "끝나면 Output 탭에서 `ko-toolcall-4b-Q4_K_M.gguf`(약 2.5GB)와 `train_report.json`을 받아 `regulation-agent/models/`에 둔다."))
+save("week4_merge_gguf.ipynb", CELLS[MERGE_START:], gpu=False)
