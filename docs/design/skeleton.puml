@@ -1,0 +1,201 @@
+@startuml packages
+' 3단계 스켈레톤 — 패키지와 의존 방향 (arch-decisions.md 1.2)
+' 화살표 = import 방향. 레이어 규칙은 tests/test_architecture.py 가 검사한다.
+skinparam packageStyle rectangle
+skinparam shadowing false
+left to right direction
+
+package "channels (입력 채널)" as CH {
+  [mcp_server] as MCP
+  [streamlit_app] as UI
+  [cli] as CLI
+}
+
+package "conversation (BC-3 상담 대화)" as CONV {
+  package "application" as CA {
+    [graph_agent] as GA
+    [loop_agent] as LA
+    [tool_catalog] as TC
+    [tool_executor\n(ACL)] as TE
+  }
+  package "domain" as CD {
+    [scope] as SC
+    [answer_check] as AC
+  }
+  package "adapter" as CAD {
+    [ollama_chat] as OC
+  }
+}
+
+package "travel (BC-1 여비 산정)" as TRAV {
+  package "application" as TA {
+    [service] as TS
+  }
+  package "domain" as TD {
+    [rules] as TR
+    [model] as TM
+    [rates] as RT
+  }
+}
+
+package "knowledge (BC-2 규정 지식)" as KNOW {
+  package "application" as KA {
+    [service\n(RegulationSearch)] as KS
+    [ports\n(ArticleIndex)] as KP
+  }
+  package "domain" as KD {
+    [model\n(Hit, 인용)] as KM
+  }
+  package "adapter" as KAD {
+    [searcher\n(Qdrant·BM25)] as SR
+  }
+}
+
+package "ingestion (BC-4 규정 수집)" as ING {
+  [domain/chunking] as CK
+  [adapter/hwp] as HWP
+  [adapter/corpus_files] as CF
+}
+
+package "lab (BC-5 실험)" as LAB {
+  [rag_answer] as RAG
+}
+
+[bootstrap\n(조립 지점)] as BOOT
+[shared/config] as CFG
+
+UI --> GA
+CLI --> LA
+MCP --> TS
+MCP --> BOOT
+GA --> LA
+GA --> AC
+GA --> SC
+GA --> TC
+GA --> TE
+GA --> BOOT
+LA --> TC
+LA --> TE
+LA --> SC
+LA --> BOOT
+TC --> TS
+TE --> TS
+TE --> BOOT
+BOOT ..> OC : 생성
+BOOT ..> SR : 생성
+BOOT ..> KS : 생성
+TS --> TR
+TR --> TM
+TR --> RT
+KS --> KP
+KS --> KM
+SR ..> KP : 구현
+SR --> KM
+CF --> CK
+SR --> CFG
+OC --> CFG
+RAG --> SR
+RAG --> KS
+RAG --> OC
+
+note bottom of LAB
+  제품 코드는 lab 을 import 하지 않는다
+end note
+note right of BOOT
+  application 은 adapter 를
+  직접 import 하지 않고
+  bootstrap 에서 받는다
+end note
+@enduml
+
+@startuml domain_model
+' 도메인 모델 (domain-context.md 2절). INV-4, INV-5 는 아직 코드에 없음 (4단계).
+skinparam shadowing false
+hide empty members
+
+package "travel.domain" {
+  class TravelResult <<애그리거트 루트>> {
+    trip_type: str
+    lines: list[Line]
+    notes: list[str]
+    --
+    total: int  (INV-1 항목 합)
+    to_text(): str
+  }
+  class Line <<값 객체>> {
+    item: str
+    amount: int
+    basis: str  (INV-2 근거 필수)
+    note: str
+  }
+  class rules <<도메인 서비스>> {
+    classify(km, same_day, same_city): str
+    calculate(grade, round_trip_km, same_day, ...): TravelResult
+  }
+  class rates <<기준표>> {
+    REVISED = "2026.11.23"
+    DAILY, MEAL, LODGING_CAP ...
+    GRADES, REGIONS
+  }
+  TravelResult *-- "1..*" Line
+  rules ..> TravelResult : 만든다
+  rules ..> rates
+}
+
+package "knowledge.domain" {
+  class Hit <<엔티티: 조항>> {
+    id: "규정명:제N조"
+    doc, article, title, text
+    score: float
+  }
+  class "citations" as CIT <<도메인 서비스>> {
+    parse_citations(answer): list[str]
+    base_id(cid): str
+    invalid_citations(cites, hits): list[str]
+  }
+  CIT ..> Hit
+}
+
+package "knowledge.application" {
+  interface ArticleIndex <<포트>> {
+    by_id
+    search(query, k, mode): list[Hit]
+    hit(cid, score): Hit
+  }
+  class RegulationSearch {
+    search(query, k): list[Hit]
+    search_text(query, k): str
+  }
+  RegulationSearch --> ArticleIndex
+}
+
+package "conversation.domain" {
+  class scope <<정책>> {
+    SCOPE
+    REFUSAL
+    SYSTEM / SHORT_SYSTEM
+  }
+  class answer_check <<도메인 서비스>> {
+    MAX_FIX = 1
+    last_total(messages)
+    rewrite_request(messages, fixes)
+  }
+}
+
+package "conversation.application" {
+  class AgentResult {
+    question, answer
+    steps: list[Step]
+    seconds
+  }
+  class Step <<값 객체>> {
+    tool, args, result
+  }
+  class "State (LangGraph)" as ST <<애그리거트 루트: 대화>> {
+    messages
+    steps
+    fixes
+  }
+  AgentResult *-- Step
+}
+@enduml

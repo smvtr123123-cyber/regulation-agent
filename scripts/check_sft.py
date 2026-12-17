@@ -19,8 +19,8 @@ import statistics
 from collections import Counter
 from pathlib import Path
 
-from regulation_agent.agent import _run_tool
-from regulation_agent.rag import parse_citations
+from regulation_agent.conversation.application.tool_executor import run_tool
+from regulation_agent.knowledge.domain.model import article_ids_in_text, invalid_citations, parse_citations
 
 ROOT = Path(__file__).resolve().parents[1]
 SFT = ROOT / "data/sft"
@@ -59,7 +59,7 @@ def check(row: dict) -> list[str]:
         fn = m["tool_calls"][0]["function"]
         tool_msg, answer = msgs[i + 1], msgs[i + 2]
         if fn["name"] == "calculate_travel_expense":
-            again = _run_tool(fn["name"], fn["arguments"])
+            again = run_tool(fn["name"], fn["arguments"])
             if again != tool_msg["content"]:
                 errs.append("계산기 재실행 결과 불일치")
             want = re.search(r"합계: ([\d,]+원)", again).group(1)
@@ -67,8 +67,7 @@ def check(row: dict) -> list[str]:
             if not got or got.group(1) != want:
                 errs.append(f"답 합계 불일치 {want} / {got and got.group(1)}")
         else:
-            given = {f"{d}:{a}" for d, a in re.findall(r"^\[(.+?) (제\d+조(?:의\d+)?|별표\d+)", tool_msg["content"], re.M)}
-            bad = [c for c in parse_citations(answer["content"]) if c not in given]
+            bad = invalid_citations(parse_citations(answer["content"]), article_ids_in_text(tool_msg["content"]))
             if bad:
                 errs.append(f"검색 결과 밖 인용 {bad}")
     return errs

@@ -2,7 +2,7 @@
 
 import pytest
 
-from regulation_agent.tools.travel import calculate, classify
+from regulation_agent.travel.domain.rules import calculate, classify
 
 
 @pytest.mark.parametrize("km,same_day,same_city,expected", [
@@ -71,3 +71,27 @@ def test_every_line_has_basis():
 def test_invalid_grade():
     with pytest.raises(ValueError):
         calculate("사원", 100, True)
+
+
+# ── 4단계 Wave 1: 역공학 중 발견한 버그 수정 ──────────────────────
+def test_official_car_overnight_pays_no_transport():  # I-01, BR-05: 공용차량 숙박출장은 운임 미지급
+    r = calculate("2급이하", 400, False, days=2, nights=1, region="광역시", lodging_spent_per_night=80000,
+                  official_car=True, transport_spent=30000)
+    assert r.total == 155_000
+    assert not any("운임" in ln.item for ln in r.lines)
+    assert "30,000원은 공용차량 이용으로 지급 대상이 아닙니다" in r.to_text()
+
+
+@pytest.mark.parametrize("kwargs, field", [
+    ({"days": 1, "nights": 3}, "nights"),                        # I-05: 1일 3박
+    ({"days": 2, "nights": 1, "free_lodging_nights": 3}, "free_lodging_nights"),  # 미지출 박 > 숙박 박
+    ({"days": 0}, "days"),
+    ({"days": 2, "nights": 1, "transport_spent": -1}, "transport_spent"),
+])
+def test_trip_request_invariants(kwargs, field):  # INV-4
+    with pytest.raises(ValueError, match=field):
+        calculate("2급이하", 400, False, **kwargs)
+
+
+def test_result_carries_rate_revision():  # ADR-016
+    assert calculate("2급이하", 20, True, True, hours=2).revised == "2026.11.23"

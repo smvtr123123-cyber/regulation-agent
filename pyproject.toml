@@ -23,4 +23,14 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "pytest-bdd>=9.0.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+bdd_features_base_dir = "features"
+markers = [
+    "scenario(id): Gherkin 시나리오 ID (예: UC-01-S05). 시나리오 1개 = 테스트 1개 (5단계 추적성)",
+    "llm: LLM 동작 시나리오. --llm 을 주면 가장 최근 평가 결과로 판정 (ADR-015)",
+    "manual: 아직 자동 판정 수단이 없는 시나리오",
 ]

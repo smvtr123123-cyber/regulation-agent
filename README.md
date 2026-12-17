@@ -26,13 +26,20 @@
 - 1.7B는 함정 질문에 지어내기·조항 인용 누락 → 4주차 파인튜닝 목표
 
 ## 폴더 구조
-| 폴더 | 내용 | 주차 |
-|---|---|---|
-| `bench/` | 모델 크기·양자화별 속도·메모리·품질 벤치마크 | 1주차 · ML |
-| `data/` | 규정 원문(`raw/`)·가공본(`processed/`)·색인(`index/`)은 git 제외, 출처 목록 `sources.csv`만 공개 | 2주차 |
-| `rag/` | 파싱, 조항 단위 청킹, 임베딩, 검색 | 2주차 · AI |
-| `agent/` | 도구, LangGraph 에이전트, MCP 서버 | 3주차 · Agent |
-| `finetune/` | Kaggle QLoRA 노트북, 학습 데이터 | 4주차 · ML |
+개발 절차와 설계 문서: [UC명세서](docs/requirements/UC명세서.md) → [시나리오](features/) → [도메인 모델](docs/design/domain-context.md) → [아키텍처 결정](docs/design/arch-decisions.md) → [구조도](docs/design/skeleton.puml) → [추적성 표](docs/requirements/추적성.md)
+
+| 위치 | 내용 |
+|---|---|
+| `src/regulation_agent/travel/` | BC-1 여비 산정: 기준표·계산 규칙 (순수 코드) |
+| `src/regulation_agent/knowledge/` | BC-2 규정 지식: 조항 검색(bge-m3 + Qdrant), 별표 확장, 인용 검증 |
+| `src/regulation_agent/conversation/` | BC-3 상담 대화: 도구 목록·실행부, LangGraph 에이전트, 금액 검사, Ollama 호출 |
+| `src/regulation_agent/ingestion/` | BC-4 규정 수집: HWP 파싱, 조항 청킹 |
+| `src/regulation_agent/channels/` | 입력 채널: MCP 서버, Streamlit 화면, CLI |
+| `src/regulation_agent/lab/`, `bench/`, `eval/`, `notebooks/`, `scripts/make_*` | BC-5 모델 실험: 평가셋, 벤치마크, 학습 데이터 생성, Kaggle 노트북 |
+| `features/` | Gherkin 시나리오 (UC별 수용 기준) |
+| `tests/` | 단위 테스트, 레이어 규칙 검사, 도구 계약 스냅샷, 추적성 검사 |
+| `tests/acceptance/` | 인수 테스트: `features/`의 시나리오를 pytest-bdd로 그대로 실행 (시나리오 1개 = 테스트 1개) |
+| `data/` | 규정 원문(`raw/`)·가공본(`processed/`)·색인(`index/`)·학습 데이터(`sft/`)는 git 제외, 출처 목록 `sources.csv`만 공개 |
 
 ## 실행
 ```powershell
@@ -45,7 +52,9 @@ uv run scripts/fetch_alio.py     # 2주차: ALIO 내부규정 받기 + data/sour
 uv run scripts/build_corpus.py   # 2주차: HWP → 텍스트(표 복원) → 조항 청크
 uv run bench/retrieval_bench.py  # 2주차: 검색 방식별 Hit@k
 uv run bench/rag_bench.py        # 2주차: 규정 없이 vs RAG 답변 + LLM 심판 채점
-uv run pytest                    # 3주차: 여비 계산기 테스트
+uv run pytest                    # 단위·인수(결정적 시나리오)·레이어 규칙·도구 계약·추적성 테스트
+uv run pytest tests/acceptance --llm  # LLM 시나리오를 최근 평가 결과로 판정 (먼저 bench/agent_eval.py)
+uv run scripts/make_traceability.py   # 추적성 표 docs/requirements/추적성.md 갱신
 uv run scripts/ask.py "부산 2박 3일 출장 여비 얼마야?"  # 3주차: 에이전트에게 질문
 uv run scripts/mcp_smoke.py       # 3주차: MCP 서버 접속 시험
 uv run streamlit run app/streamlit_app.py --server.address 127.0.0.1  # 3주차: 채팅 화면

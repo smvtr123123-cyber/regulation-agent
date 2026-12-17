@@ -28,8 +28,8 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from regulation_agent.rag import RegulationRAG  # noqa: E402
-from regulation_agent.retrieve import OLLAMA  # noqa: E402
+from regulation_agent.lab.rag_answer import RegulationRAG  # noqa: E402
+from regulation_agent.shared.config import OLLAMA  # noqa: E402
 
 GOLD = ROOT / "eval" / "retrieval_v0.jsonl"
 RESULTS = Path(__file__).parent / "results"

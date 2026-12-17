@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 async def main() -> None:
-    params = StdioServerParameters(command=sys.executable, args=["-m", "regulation_agent.mcp_server"], cwd=str(ROOT))
+    params = StdioServerParameters(command=sys.executable, args=["-m", "regulation_agent.channels.mcp_server"], cwd=str(ROOT))
     async with stdio_client(params) as (read, write), ClientSession(read, write) as s:
         info = await s.initialize()
         print("서버:", info.server_info.name, "| 안내:", (info.instructions or "")[:40], "…")

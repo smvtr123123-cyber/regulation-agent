@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from regulation_agent.retrieve import Searcher  # noqa: E402
+from regulation_agent.knowledge.adapter.searcher import Searcher  # noqa: E402
 
 GOLD = ROOT / "eval" / "retrieval_v0.jsonl"
 RESULTS = Path(__file__).parent / "results"

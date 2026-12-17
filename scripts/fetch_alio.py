@@ -27,7 +27,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from regulation_agent.hwp import hwp_to_text  # noqa: E402
+from regulation_agent.ingestion.adapter.hwp import hwp_to_text  # noqa: E402
 
 BASE = "https://www.alio.go.kr"
 UA = {"User-Agent": "Mozilla/5.0 (regulation-agent study project)", "Referer": f"{BASE}/occasional/ruleList.do"}

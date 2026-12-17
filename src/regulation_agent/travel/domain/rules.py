@@ -6,52 +6,25 @@
   이것이 에이전트에서 '도구(tool)'를 쓰는 가장 큰 이유다.
 
 모든 금액 항목에 근거 조항을 함께 돌려준다.
-규정 개정 시 아래 상수만 고치면 된다 (출처: data/sources.csv 의 여비규정).
+규정 개정 시 rates.py 의 숫자만 고치면 된다.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-
-# ── 별표 금액 (단위: 원) ──────────────────────────────────────────────
-DAILY = {"임원": 30_000, "1급": 25_000, "2급이하": 25_000}  # 별표1 일비
-MEAL = {"임원": None, "1급": 25_000, "2급이하": 25_000}  # 별표1 식비 (임원은 실비)
-LODGING_CAP = {"서울": 100_000, "광역시": 80_000, "기타": 70_000}  # 별표1 비고3 (1급 이하 상한)
-FREE_LODGING = 20_000  # 별표1 비고3①② 공단 숙소·친지 집·공동 숙박 시 1야당
-CITY_UNDER_4H, CITY_OVER_4H = 10_000, 20_000  # 별표2 시내출장비
-OUT_OF_CITY_DAY = 20_000  # 별표3 시외당일귀임
-SPECIAL_DAY = 30_000  # 별표4 특별당일귀임 (일비 및 식비)
-OFFICIAL_CAR_CUT = 10_000  # 별표2·3·4 비고: 공용차량 이용 시 1만원 감액
-LONG_STAY_DAYS, LONG_STAY_RATE = 15, 0.8  # 제17조: 15일 초과 시 16일째부터 일비·식비 80%
-
-GRADES = tuple(DAILY)
-REGIONS = tuple(LODGING_CAP)
-
-
-@dataclass
-class Line:
-    item: str
-    amount: int
-    basis: str
-    note: str = ""
-
-
-@dataclass
-class TravelResult:
-    trip_type: str
-    lines: list[Line] = field(default_factory=list)
-    notes: list[str] = field(default_factory=list)
-
-    @property
-    def total(self) -> int:
-        return sum(ln.amount for ln in self.lines)
-
-    def to_text(self) -> str:
-        out = [f"출장 구분: {self.trip_type}"]
-        out += [f"- {ln.item}: {ln.amount:,}원 ({ln.basis}){' — ' + ln.note if ln.note else ''}" for ln in self.lines]
-        out.append(f"합계: {self.total:,}원")
-        out += [f"※ {n}" for n in self.notes]
-        return "\n".join(out)
+from .model import Line, TravelResult, TripRequest
+from .rates import (
+    CITY_OVER_4H,
+    CITY_UNDER_4H,
+    DAILY,
+    FREE_LODGING,
+    LODGING_CAP,
+    LONG_STAY_DAYS,
+    LONG_STAY_RATE,
+    MEAL,
+    OFFICIAL_CAR_CUT,
+    OUT_OF_CITY_DAY,
+    SPECIAL_DAY,
+)
 
 
 def classify(round_trip_km: float, same_day: bool, same_city: bool) -> str:
@@ -95,10 +68,8 @@ def calculate(
     same_place_long_stay: 같은 지역에 계속 체재하는지 (제17조 적용 여부)
     meal_spent_executive: 임원 식비 실비
     """
-    if grade not in GRADES:
-        raise ValueError(f"grade는 {GRADES} 중 하나여야 합니다: {grade}")
-    if region not in REGIONS:
-        raise ValueError(f"region은 {REGIONS} 중 하나여야 합니다: {region}")
+    TripRequest(grade, round_trip_km, same_day, same_city, hours, days, nights, region, lodging_spent_per_night,
+                free_lodging_nights, official_car, transport_spent, same_place_long_stay, meal_spent_executive)
 
     trip = classify(round_trip_km, same_day, same_city)
     r = TravelResult(trip)
@@ -160,9 +131,11 @@ def calculate(
     if free_lodging_nights:
         r.lines.append(Line(f"숙박비 미지출 {free_lodging_nights}박 × {FREE_LODGING:,}원", free_lodging_nights * FREE_LODGING, "여비규정 별표1 비고3①②"))
 
-    if transport_spent:
+    if transport_spent and not official_car:
         r.lines.append(Line("운임 (실비)", transport_spent, "여비규정 제15조, 별표1"))
     if official_car:
         r.notes.append("공용차량을 이용하면 운임은 지급하지 않습니다 (제8조②).")
+        if transport_spent:  # I-01: 공용차량 + 운임 입력은 운임을 합계에 넣지 않는다 (BR-05, INV-5)
+            r.notes.append(f"입력한 운임 {transport_spent:,}원은 공용차량 이용으로 지급 대상이 아닙니다.")
     r.notes.append("운임·숙박비는 법인카드로 결제하고, 여행을 마친 다음 날부터 7일 이내에 정산을 요청해야 합니다 (제6조②③).")
     return r

@@ -19,9 +19,11 @@ from pathlib import Path
 
 import requests
 
-from regulation_agent.agent import SHORT_SYSTEM, TOOLS
-from regulation_agent.rag import RegulationRAG, _base_id, parse_citations
-from regulation_agent.retrieve import OLLAMA
+from regulation_agent.conversation.application.tool_catalog import TOOLS
+from regulation_agent.conversation.domain.scope import SHORT_SYSTEM
+from regulation_agent.knowledge.domain.model import base_id, parse_citations
+from regulation_agent.lab.rag_answer import RegulationRAG
+from regulation_agent.shared.config import OLLAMA
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data/sft/search.jsonl"
@@ -76,7 +78,7 @@ def main() -> None:
     rag = RegulationRAG(k=3, mode="dense", model=TEACHER, expand=True)
     chunks = [c for c in (json.loads(x) for x in open(ROOT / "data/processed/chunks.jsonl", encoding="utf-8"))
               if c["kind"] in ("article", "appendix") and c.get("title") not in ("목적", "적용범위", "적용")
-              and _base_id(c["id"]) not in HOLDOUT]
+              and base_id(c["id"]) not in HOLDOUT]
     chunks = chunks[: a.limit] if a.limit else chunks
     evals = [bigrams(json.loads(x)["q"]) for x in open(ROOT / "eval/agent_v1.jsonl", encoding="utf-8") if x.strip()]
 
@@ -94,7 +96,7 @@ def main() -> None:
                 qs = json.loads(ask_teacher(QGEN + c["text"][:2500], "json")).get("questions", [])[:2]
             except (json.JSONDecodeError, requests.RequestException):
                 qs = []
-            gold = _base_id(c["id"])
+            gold = base_id(c["id"])
             for q in qs:
                 if not isinstance(q, str) or len(q) < 6:
                     continue
@@ -103,7 +105,7 @@ def main() -> None:
                     stats["평가셋과 비슷"] += 1
                     continue
                 hits = rag.expand_refs(rag.searcher.search(q, k=3, mode="dense"))
-                given = {_base_id(h.id) for h in hits}
+                given = {base_id(h.id) for h in hits}
                 if gold not in given:
                     stats["검색 실패"] += 1
                     continue

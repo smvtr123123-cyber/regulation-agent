@@ -1,4 +1,4 @@
-"""규정 청크 검색: 벡터(bge-m3) · 키워드(BM25) · 혼합(RRF) 세 가지 방식.
+"""규정 조항 색인·검색 (BC-2 · adapter, ArticleIndex 구현): 벡터(bge-m3) · 키워드(BM25) · 혼합(RRF) 세 가지 방식.
 
 - 벡터 검색: 질문과 청크를 bge-m3(Ollama)로 임베딩해 Qdrant(로컬 파일 모드, Docker 불필요)에서 코사인 유사도로 찾는다.
   "휴대폰 요금" ↔ "통신비"처럼 단어가 달라도 뜻이 비슷하면 찾는다.
@@ -17,20 +17,15 @@ from __future__ import annotations
 import atexit
 import json
 import re
-from dataclasses import dataclass
-from pathlib import Path
-
 import requests
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
 from rank_bm25 import BM25Okapi
 
-ROOT = Path(__file__).resolve().parents[2]
-CHUNKS = ROOT / "data" / "processed" / "chunks.jsonl"
-INDEX_DIR = ROOT / "data" / "index" / "qdrant"
+from ...shared.config import CHUNKS, EMBED_MODEL, INDEX_DIR, OLLAMA
+from ..domain.model import Hit
+
 COLLECTION = "regulations"
-EMBED_MODEL = "bge-m3"
-OLLAMA = "http://127.0.0.1:11434"
 RRF_K = 60
 
 
@@ -47,16 +42,6 @@ def tokenize(text: str) -> list[str]:
     words = re.findall(r"[가-힣A-Za-z0-9]+", text.lower())
     grams = [w[i : i + 2] for w in words for i in range(len(w) - 1)]
     return words + grams
-
-
-@dataclass
-class Hit:
-    id: str
-    score: float
-    text: str
-    doc: str
-    article: str
-    title: str
 
 
 class Searcher:
@@ -85,19 +70,19 @@ class Searcher:
                                    for i, (c, v) in enumerate(zip(chunks, vecs))])
         return cls(chunks, client)
 
-    def _hit(self, cid: str, score: float) -> Hit:
+    def hit(self, cid: str, score: float) -> Hit:
         c = self.by_id[cid]
         return Hit(cid, score, c["text"], c["doc"], c["article"], c["title"])
 
     def dense(self, query: str, k: int) -> list[Hit]:
         qv = embed([query])[0]
         res = self.client.query_points(COLLECTION, query=qv, limit=k).points
-        return [self._hit(p.payload["cid"], p.score) for p in res]
+        return [self.hit(p.payload["cid"], p.score) for p in res]
 
     def keyword(self, query: str, k: int) -> list[Hit]:
         scores = self.bm25.get_scores(tokenize(query))
         order = sorted(range(len(scores)), key=lambda i: -scores[i])[:k]
-        return [self._hit(self.chunks[i]["id"], float(scores[i])) for i in order]
+        return [self.hit(self.chunks[i]["id"], float(scores[i])) for i in order]
 
     def hybrid(self, query: str, k: int, pool: int = 20) -> list[Hit]:
         fused: dict[str, float] = {}
@@ -105,7 +90,7 @@ class Searcher:
             for rank, h in enumerate(hits, start=1):
                 fused[h.id] = fused.get(h.id, 0.0) + 1.0 / (RRF_K + rank)
         top = sorted(fused.items(), key=lambda x: -x[1])[:k]
-        return [self._hit(cid, s) for cid, s in top]
+        return [self.hit(cid, s) for cid, s in top]
 
     def search(self, query: str, k: int = 3, mode: str = "hybrid") -> list[Hit]:
         return {"dense": self.dense, "keyword": self.keyword, "hybrid": self.hybrid}[mode](query, k)

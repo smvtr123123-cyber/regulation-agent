@@ -8,7 +8,8 @@ import json
 import time
 from pathlib import Path
 
-from regulation_agent import agent, agent_graph
+from regulation_agent.conversation.application import graph_agent as agent_graph
+from regulation_agent.conversation.application import loop_agent as agent
 
 ROOT = Path(__file__).resolve().parents[1]
 

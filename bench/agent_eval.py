@@ -16,8 +16,10 @@ import re
 import time
 from pathlib import Path
 
-from regulation_agent import agent
-from regulation_agent.agent import SHORT_SYSTEM, SYSTEM, _run_tool
+from regulation_agent.conversation.application import loop_agent as agent
+from regulation_agent.conversation.application.tool_executor import run_tool
+from regulation_agent.conversation.domain.answer_check import mentions_amount as has_amount  # 제품의 금액 검사와 같은 기준
+from regulation_agent.conversation.domain.scope import SHORT_SYSTEM, SYSTEM
 
 ROOT = Path(__file__).resolve().parents[1]
 TOTAL = re.compile(r"합계: ([\d,]+)원")
@@ -25,22 +27,7 @@ CALC, SEARCH = "calculate_travel_expense", "search_regulation"
 
 
 def expected_total(args: dict) -> int:
-    return int(TOTAL.search(_run_tool(CALC, {"grade": "2급이하", **args})).group(1).replace(",", ""))
-
-
-def has_amount(answer: str, n: int) -> bool:
-    """390,000원 / 390000원 / 39만원 / 39만 원 / 1,920,000원 / 192만원 모두 정답으로 본다."""
-    text = answer.replace(" ", "")
-    forms = {f"{n:,}원", f"{n}원"}
-    man, rest = divmod(n, 10_000)
-    if man:
-        forms.add(f"{man:,}만원" if not rest else f"{man:,}만{rest:,}원")
-        if rest and rest % 1000 == 0:
-            forms.add(f"{man:,}만{rest // 1000}천원")
-    if n == 0 and "지급되지않" in text:
-        return True
-    # 앞에 숫자가 붙은 경우(390,000원 안의 90,000원)는 다른 금액이므로 제외
-    return any(re.search(r"(?<![\d,])" + re.escape(f), text) for f in forms)
+    return int(TOTAL.search(run_tool(CALC, {"grade": "2급이하", **args})).group(1).replace(",", ""))
 
 
 def args_ok(expected: dict, got: dict) -> bool:
@@ -82,7 +69,7 @@ def main() -> None:
 
     rows = [json.loads(x) for x in (ROOT / "eval/agent_v1.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
     rows = rows[: a.limit] if a.limit else rows
-    lines, res, secs = [], [], 0.0
+    lines, res, secs, items = [], [], 0.0, []
     for row in rows:
         history: list[dict] = []
         for h in row.get("history", []):  # 이어지는 질문: 앞 질문을 같은 모델로 먼저 돌린다
@@ -91,6 +78,8 @@ def main() -> None:
         s = score(row, r)
         res.append((row, s))
         secs += r.seconds
+        items.append({"id": row["id"], "type": row["type"], "q": row["q"], **s, "answer": r.answer, "seconds": round(r.seconds, 1),
+                      "calls": [{"tool": st.tool, "args": st.args} for st in r.steps]})
         mark = lambda v: "-" if v is None else ("O" if v else "X")  # noqa: E731
         lines.append(f"| {row['id']} | {row['type']} | {mark(s['tool'])} | {mark(s['arg'])} | {mark(s['ans'])} | "
                      f"{', '.join(s['used']) or '-'} | {r.seconds:.1f} | {r.answer.replace(chr(10), ' ')[:90]} |")
@@ -115,6 +104,9 @@ def main() -> None:
     tag = a.model.replace(":", "-").replace("/", "_")
     path = ROOT / f"bench/results/agent_v1_{tag}_{a.prompt}_{time.strftime('%Y%m%d_%H%M%S')}.md"
     path.write_text("\n".join(summary) + "\n", encoding="utf-8")
+    # 문항별 상세 (LLM 시나리오 판정용, ADR-015: tests/acceptance 가 가장 최근 파일을 읽는다)
+    path.with_suffix(".json").write_text(json.dumps({"model": a.model, "prompt": a.prompt, "items": items},
+                                                    ensure_ascii=False, indent=1), encoding="utf-8")
     print("\n".join(summary[2:11]), "\n저장:", path)
 
 

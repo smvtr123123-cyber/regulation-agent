@@ -13,8 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from regulation_agent.chunk import chunk_dir  # noqa: E402
-from regulation_agent.hwp import hwp_to_text  # noqa: E402
+from regulation_agent.ingestion.adapter.corpus_files import chunk_dir  # noqa: E402
+from regulation_agent.ingestion.adapter.hwp import hwp_to_text  # noqa: E402
 
 RAW = ROOT / "data" / "raw" / "alio"
 OUT = ROOT / "data" / "processed" / "chunks.jsonl"

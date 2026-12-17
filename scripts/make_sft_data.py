@@ -17,12 +17,13 @@ import random
 import re
 from pathlib import Path
 
-from regulation_agent.agent import SHORT_SYSTEM, TOOLS, _run_tool
+from regulation_agent.conversation.application.tool_catalog import TOOLS
+from regulation_agent.conversation.application.tool_executor import run_tool
+from regulation_agent.conversation.domain.scope import REFUSAL, SHORT_SYSTEM
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data/sft"
 CALC = "calculate_travel_expense"
-REFUSAL = "규정에서 확인할 수 없습니다. 이 도우미는 사내 규정(여비·복무·국외출장·유연근무·법인카드)만 안내합니다."
 
 CITIES = {
     "서울": "서울",
@@ -217,7 +218,7 @@ def call(args: dict) -> dict:
 
 def calc_turn(q: str, args: dict, assumptions: list[str]) -> list[dict]:
     args = {"grade": "2급이하", **args}  # grade는 필수 인자: 말하지 않았으면 2급이하
-    result = _run_tool(CALC, args)
+    result = run_tool(CALC, args)
     assert result.startswith("출장 구분"), result
     return [{"role": "user", "content": q}, call(args), {"role": "tool", "name": CALC, "content": result},
             {"role": "assistant", "content": explain(result, assumptions)}]
@@ -249,7 +250,7 @@ def followup() -> list[dict]:
     args2 = {**args, **change}
     if kind == "car":
         args2.pop("transport_spent", None)
-    a2 = [x for x in a if not (kind == "grade" and "직급" in x)]
+    a2 = [x for x in a if not (kind == "grade" and "직급" in x) and not (kind == "lodging" and "숙박비" in x)]
     return first + calc_turn(q2, args2, a2)
 
 

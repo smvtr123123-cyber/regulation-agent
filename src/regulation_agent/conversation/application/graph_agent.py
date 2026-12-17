@@ -1,4 +1,4 @@
-"""같은 에이전트를 LangGraph로 다시 만든 버전 (agent.py 의 직접 구현과 비교용).
+"""같은 에이전트를 LangGraph로 다시 만든 버전 — 기준 구현 (BC-3 · application, ADR-007).
 
 그래프 구조:
 
@@ -10,28 +10,27 @@
 - 흐름이 '노드와 엣지'로 드러나서, 중간에 검사 노드(check)를 끼우는 것 같은 분기가 쉽다.
 - 체크포인터(MemorySaver)가 대화 상태를 thread_id 별로 저장 → "그럼 서울이면?" 같은 이어지는 질문이 된다.
 - 단계 한도는 recursion_limit 설정으로 대신한다.
-도구·프롬프트·모델 호출은 agent.py 것을 그대로 써서, 차이가 '구조'에서만 나오게 했다.
+도구·프롬프트·모델 호출은 loop_agent.py 와 같은 것을 써서, 차이가 '구조'에서만 나오게 했다.
 """
 
 from __future__ import annotations
 
 import json
 import operator
-import re
 import time
 import uuid
 from typing import Annotated, TypedDict
 
-import requests
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, StateGraph
 
-from .agent import MODEL, SYSTEM, TOOLS, AgentResult, Step, _run_tool
-from .retrieve import OLLAMA
-
-MAX_FIX = 1  # 금액 불일치 시 다시 쓰게 하는 횟수
-TOTAL = re.compile(r"합계: ([\d,]+)원")
+from ... import bootstrap
+from ..domain.answer_check import rewrite_request
+from ..domain.scope import SYSTEM
+from .loop_agent import MODEL, AgentResult, Step
+from .tool_catalog import TOOLS
+from .tool_executor import run_tool
 
 
 class State(TypedDict):
@@ -41,12 +40,7 @@ class State(TypedDict):
 
 
 def llm(state: State) -> dict:
-    r = requests.post(f"{OLLAMA}/api/chat", json={
-        "model": MODEL, "messages": state["messages"], "tools": TOOLS, "stream": False, "think": False,
-        "options": {"num_ctx": 8192, "temperature": 0},
-    }, timeout=600)
-    r.raise_for_status()
-    return {"messages": [r.json()["message"]]}
+    return {"messages": [bootstrap.chat_model()(MODEL, state["messages"], TOOLS)]}
 
 
 def tools(state: State) -> dict:
@@ -56,32 +50,16 @@ def tools(state: State) -> dict:
         args = fn.get("arguments") or {}
         if isinstance(args, str):
             args = json.loads(args)
-        result = _run_tool(fn["name"], args)
+        result = run_tool(fn["name"], args)
         steps.append({"tool": fn["name"], "args": args, "result": result})
         msgs.append({"role": "tool", "content": result, "tool_name": fn["name"]})
     return {"messages": msgs, "steps": steps}
 
 
-def _last_total(messages: list[dict]) -> str | None:
-    """이번 질문 이후 계산기가 돌려준 마지막 합계."""
-    for m in reversed(messages):
-        if m["role"] == "user":
-            return None
-        if m["role"] == "tool" and (hit := TOTAL.search(m["content"])):
-            return hit.group(1)
-    return None
-
-
 def check(state: State) -> dict:
-    """최종 답의 금액이 계산기 합계와 같은지 검사. 다르면 고쳐 쓰라는 메시지를 붙인다."""
-    total = _last_total(state["messages"])
-    answer = state["messages"][-1].get("content", "")
-    if total and total not in answer and state["fixes"] < MAX_FIX:
-        return {"fixes": state["fixes"] + 1, "messages": [{
-            "role": "user",
-            "content": f"[검사] 계산기 합계는 {total}원인데 답변에 이 금액이 없습니다. 계산기 결과대로 답변을 다시 쓰세요.",
-        }]}
-    return {}
+    """최종 답의 금액이 계산기 합계와 같은지 검사. 다르면 고쳐 쓰라는 메시지를 붙인다 (규칙: domain.answer_check)."""
+    msg = rewrite_request(state["messages"], state["fixes"])
+    return {"fixes": state["fixes"] + 1, "messages": [msg]} if msg else {}
 
 
 def after_llm(state: State) -> str:

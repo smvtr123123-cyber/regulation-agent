@@ -14,10 +14,8 @@
 
 from __future__ import annotations
 
-import json
 import re
-from dataclasses import asdict, dataclass
-from pathlib import Path
+from dataclasses import dataclass
 
 MAX_CHARS = 1200
 ARTICLE = re.compile(r"^(제\s*(\d+)\s*조(?:\s*의\s*(\d+))?)\s*[\(（]([^)）]{1,40})[\)）]")
@@ -112,15 +110,3 @@ def chunk_text(doc: str, text: str) -> list[Chunk]:
             cur["lines"].append(s)
     flush()
     return chunks
-
-
-def chunk_dir(raw_dir: Path, out_path: Path) -> list[Chunk]:
-    all_chunks: list[Chunk] = []
-    for txt in sorted(raw_dir.glob("*.txt")):
-        doc = txt.stem.replace("_", " ")
-        all_chunks += chunk_text(doc, txt.read_text(encoding="utf-8"))
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    with out_path.open("w", encoding="utf-8") as f:
-        for c in all_chunks:
-            f.write(json.dumps(asdict(c), ensure_ascii=False) + "\n")
-    return all_chunks
