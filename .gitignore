@@ -24,3 +24,6 @@ data/sft/
 
 # 학습한 모델 파일 (GGUF·어댑터)
 models/
+
+# 학습 파이프라인 실행 폴더 (모델 파일이 커서 제외, 리포트는 bench/results에 복사)
+runs/

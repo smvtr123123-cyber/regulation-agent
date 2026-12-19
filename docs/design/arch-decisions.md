@@ -121,6 +121,34 @@ lab/                         # BC-5 모델 실험 (패키지 밖, 제품 의존 
 
 **레이어 규칙 자동 검사**: `tests/test_architecture.py` (domain에 기술 라이브러리 금지, application의 adapter 직접 import 금지, 다른 BC는 application만, 제품 코드의 lab import 금지, 비공개 이름 import 금지). 일부러 위반을 넣어 실패하는 것을 확인했다.
 
+## 1.6 6주차 — 학습 파이프라인 구조 (BC-5)
+
+```
+src/regulation_agent/lab/pipeline/
+├── domain/
+│   ├── run.py          # RunId, Fingerprint, Stage, StageRecord, TrainingRun(INV-P1~P4)
+│   ├── metrics.py      # EvalMetrics, RegressionGate, Comparison
+│   └── diagnosis.py    # FailureDiagnosis, QuotaPolicy, redact
+├── application/
+│   ├── ports.py        # TrainingPlatform, ModelRuntime, Evaluator, ModelRegistry, RunStore, Waiter
+│   ├── run_pipeline.py # 단계 순서대로 실행, 완료 단계 건너뜀, 실패 시 진단 후 멈춤
+│   └── publish.py      # 검문 확인 → 업로드 (기본 비공개)
+├── adapter/
+│   ├── kaggle.py       # TrainingPlatform (데이터셋 버전, kernels push/status/output, quota)
+│   ├── ollama.py       # ModelRuntime (scripts/import_gguf.py 로직을 옮김)
+│   ├── evaluator.py    # Evaluator (bench/agent_eval.py를 별도 프로세스로 실행, 결과 JSON 읽기)
+│   ├── huggingface.py  # ModelRegistry (scripts/upload_hf.py 로직을 옮김)
+│   └── run_store.py    # RunStore (runs/<id>/run.json)
+├── notebook.py         # 노트북 만들기 (notebooks/build_notebook.py 셀 재사용 + 실행 ID·지문 주입)
+└── __main__.py         # 진입점: run / status / publish
+```
+
+- 실행: `uv run python -m regulation_agent.lab.pipeline run --name ko-toolcall-4b --version v2`
+- 결과 위치: `runs/<실행ID>/` (gitignore — 모델 파일이 커서). 평가 결과·비교 리포트는 지금처럼 `bench/results/`에도 복사해 커밋한다.
+- 이전 공개 모델 기준: `hf/<모델>/release.json` (버전, HF 커밋, 평가 결과 파일 경로) — 공개할 때 갱신.
+- `scripts/import_gguf.py`, `scripts/upload_hf.py`는 어댑터를 부르는 얇은 래퍼로 남긴다 (4·5주차 문서의 명령 유지).
+- 레이어 검사(`tests/test_architecture.py`)를 이 패키지에도 적용: domain은 `subprocess`·`requests`·`kaggle`·`huggingface_hub` 금지.
+
 ---
 
 # 2부. 결정 기록 (ADR)
@@ -207,6 +235,36 @@ lab/                         # BC-5 모델 실험 (패키지 밖, 제품 의존 
 - **결정안**: `RateTable(revised="2026.11.23", source=...)`. 계산 결과에 "여비규정(2026.11.23 개정) 기준"을 표시.
 - **결과(예상)**: 개정 후 오래된 기준으로 계산하는 일을 사용자가 알아챌 수 있다.
 
+### ADR-017 학습 파이프라인은 BC-5 안의 헥사고날 패키지, 외부 서비스는 포트 뒤 — 채택 (6주차)
+- **맥락**: UC-08. Kaggle·Ollama·HF는 느리고(학습 5시간) 돈·할당량이 걸려 테스트에서 실제로 부를 수 없다.
+- **결정**: `lab/pipeline`에 domain/application/adapter를 두고 외부 4곳(Kaggle, Ollama, 평가, HF)과 저장·대기를 포트로 뺀다. 시나리오 UC-08-S01~S10은 가짜 어댑터로 결정적으로 검증한다.
+- **결과**: 실제 서비스 없이 실패 경로(메모리 부족, 템플릿 불일치, 회귀)를 모두 시험할 수 있다. 대가: 가짜와 실제가 다르게 동작할 위험 → 실제 1회 실행(2차 학습)으로 확인한다.
+
+### ADR-018 실행 상태는 `run.json` 하나에 단계별로 기록하고, 다시 시작하면 이어서 한다 — 채택 (6주차)
+- **맥락**: 4주차에 학습 284분 뒤 합치기에서 실패했다. 처음부터 다시 돌리면 GPU 5시간을 또 쓴다.
+- **결정**: 단계마다 끝날 때 `run.json`을 저장한다. 같은 실행 ID로 다시 시작하면 완료 단계는 건너뛴다 (INV-P2). 학습은 끝났는데 GGUF가 없으면 합치기 전용 노트북으로 잇는다 (UC-08 5b).
+- **결과**: 중간 실패 비용이 그 단계만큼으로 줄어든다. 대가: 단계 사이 계약(어떤 파일이 어디에 있어야 하는지)을 지켜야 한다.
+
+### ADR-019 기다리기는 파이프라인 프로세스가 스스로 한다 — 채택 (6주차)
+- **맥락**: 4주차에 Claude가 Kaggle 상태를 자주 확인해 토큰이 빨리 늘었다 (사용자 지적).
+- **결정**: 파이프라인이 10분 간격으로 Kaggle 상태를 직접 확인한다. Claude는 파이프라인을 백그라운드 프로세스로 시작하고, 프로세스가 끝났다는 알림만 받는다.
+- **결과**: 학습 대기 중 Claude 토큰 사용 0. 대가: 대기 중 진행 상황은 `pipeline status` 또는 로그 파일로 사람이 직접 본다.
+
+### ADR-020 공개는 회귀 검문을 통과한 실행만, 별도 명령으로, 기본 비공개 — 채택 (6주차)
+- **맥락**: 외부 공개는 되돌리기 어렵고, 평가셋 40문항은 실행마다 1~2문항 흔들린다.
+- **결정**: 검문 기준 = 지표별 5%p 넘는 하락 금지, 범위 밖 거절 100% 유지. `run`은 리포트까지만, `publish`는 사람이 리포트를 본 뒤 실행. 기본 비공개, `--public`·`--force`는 명시할 때만이며 실행 기록에 남는다.
+- **결과**: 나빠진 모델이 실수로 공개되지 않는다. 대가: 공개마다 사람 확인 한 번이 필요하다.
+
+### ADR-021 Kaggle은 공식 `kaggle` 패키지(1.8 이상, API 토큰)로, 데이터 지문으로 버전을 묶는다 — 채택 (6주차)
+- **맥락**: 4주차에는 데이터셋·노트북을 화면에서 손으로 올렸고, 어떤 데이터로 학습했는지 노트북 안 SHA 상수로만 알 수 있었다.
+- **결정**: `kaggle`·`six`를 개발 의존성으로 추가하고 `.env`의 `KAGGLE_API_TOKEN`을 쓴다. 데이터 지문을 데이터셋 버전 메모, 노트북 상수, `run.json` 세 곳에 같은 값으로 남긴다. 데이터셋은 항상 비공개.
+- **결과**: 모델 → 실행 기록 → 데이터 버전을 거꾸로 따라갈 수 있다 (재현성). 대가: Kaggle API 변경에 어댑터가 영향을 받는다.
+
+### ADR-022 학습·합치기·GGUF를 노트북 하나에서, 실패하면 합치기 전용 노트북으로 — 채택 (6주차)
+- **맥락**: 4주차 V3 실패 원인(torchao 충돌)은 고쳤다. 노트북을 둘로 나누면 매번 Kaggle 실행이 2번(입력 연결 포함) 필요하다.
+- **결정**: 기본은 한 노트북. 결과에 어댑터만 있고 GGUF가 없으면 파이프라인이 기존 `week4_merge_gguf` 구조의 합치기 노트북을 자동 실행한다 (UC-08-S05).
+- **결과**: 정상 경로는 실행 1번. 대가: 합치기 단계 실패 시 GPU 노트북 출력이 다음 노트북 입력이 되도록 연결해야 한다.
+
 ## 3. 다음 단계로 넘기는 것
 
 - **3단계 (스켈레톤)**: 1.2 구조대로 빈 패키지·클래스를 만들고, 1.3 대응표로 기존 코드를 옮긴다. 동작은 바꾸지 않는다 (기존 테스트 19개와 `check_feature` 39/40 유지).
@@ -245,3 +303,19 @@ lab/                         # BC-5 모델 실험 (패키지 밖, 제품 의존 
 - 기존 단위 테스트(`tests/test_*.py`)는 그대로 둔다. 시나리오가 "무엇을" 보장하는지, 단위 테스트는 경계값·불변식 같은 "어떻게"를 본다.
 - 파인튜닝 모델이 나오면 `bench/agent_eval.py --model ko-toolcall-4b --prompt short` → `make_traceability.py` 한 번으로 LLM 시나리오 통과 변화를 같은 표에서 본다.
 
+
+## 6. 6주차 결과 — 학습 파이프라인 (UC-08, 2026-12-19)
+
+| 항목 | 내용 |
+|---|---|
+| 코드 | `src/regulation_agent/lab/pipeline/` domain 3 · application 3 · adapter 7 파일 (1.6 구조 그대로) |
+| 시나리오 | `tests/acceptance/test_uc08_pipeline.py` — UC-08-S01~S10 **10/10 통과** (가짜 어댑터 + 실제 실행 기록 저장소) |
+| 레이어 검사 | `tests/test_pipeline_layers.py` — domain은 표준 라이브러리만, application은 adapter 금지 |
+| 전체 테스트 | 292 통과, 27 건너뜀 (결정적 시나리오 38/38) |
+| 실제 서비스 연기 확인 (읽기만) | Kaggle 남은 GPU 24.84시간 조회, 데이터셋 지문 조회(아직 없음 → 첫 실행 때 생성), 학습 데이터 검사 오류 0, 실행용 노트북 2종 생성(지문·GGUF 이름 주입 확인) |
+| 기준 모델 | `hf/ko-toolcall-4b/release.json` = v1 평가 결과 (도구 95, 인자 75, 금액 83.3, 규정 60, 거절 100, 전체 80) |
+| 남은 것 | 실제 1회 실행(2차 학습). **지금 데이터로 돌리면 v1과 같은 학습**이라, 약점(지역 분류·후속 질문·복무 과잉 거절)을 보강한 데이터를 먼저 만든다 (I-02·I-04 결정 필요) |
+
+계획과 다른 점
+- 기존 `scripts/import_gguf.py`, `scripts/upload_hf.py`는 아직 어댑터를 부르는 래퍼로 바꾸지 않았다 (동작 같음, 다음 정리 때).
+- 데이터 지문은 파일별 sha256을 이름 순으로 합친 값. 노트북에는 파일별 값(`TRAIN_SHA`, `VAL_SHA`)을 넣는다 — 기존 노트북 검증 코드를 그대로 쓰기 위해.

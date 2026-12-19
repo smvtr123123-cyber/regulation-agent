@@ -1,0 +1,8 @@
+{
+ "version": "v1",
+ "eval": "bench/results/agent_v1_ko-toolcall-4b_short_20261218_010929.json",
+ "url": "https://huggingface.co/smjeong88/ko-toolcall-4b",
+ "fingerprint": null,
+ "public": true,
+ "at": "2026-12-19T00:00:00"
+}

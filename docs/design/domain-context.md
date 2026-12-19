@@ -78,8 +78,45 @@
 
 ### BC-5 모델 실험 (Model Lab) — 지원
 
-**책임**: 평가셋, 학습 데이터 생성·검사, 학습 노트북, 벤치마크. 제품 실행 경로에 들어가지 않는다.
-**현재 코드**: `eval/`, `bench/`, `scripts/make_*_data.py`, `scripts/check_sft.py`, `notebooks/`
+**책임**: 평가셋, 학습 데이터 생성·검사, 학습 노트북, 벤치마크, **학습 파이프라인(UC-08, 6주차)**. 제품 실행 경로에 들어가지 않는다.
+**현재 코드**: `eval/`, `bench/`, `scripts/make_*_data.py`, `scripts/check_sft.py`, `notebooks/`, (6주차) `src/regulation_agent/lab/pipeline/`
+
+#### 파이프라인 도메인 모델 (6주차 설계)
+
+```
+TrainingRun (애그리거트 루트, run.json 하나)
+├── run_id: RunId            "ko-toolcall-4b-v2"  (모델 이름 + 버전)
+├── fingerprint: Fingerprint 학습 데이터 SHA-256 (train + val)
+├── stages: [StageRecord]    단계마다 상태(대기·완료·실패·건너뜀), 시작·끝 시각, 메모
+├── artifacts                gguf·어댑터·리포트 경로와 크기
+├── metrics: EvalMetrics     평가 결과 (지표별 % + 문항별 성공/실패)
+├── gate: GateResult         회귀 검문 결과 (통과 / 실패 이유 목록)
+└── published                공개 여부, 비공개/공개, 강제 공개(--force) 여부
+```
+
+| 이름 | 종류 | 규칙 (불변식) |
+|---|---|---|
+| `RunId` | 값 객체 | 소문자·숫자·`-`만, `<모델>-v<번호>` 형식 |
+| `Fingerprint` | 값 객체 | 64자리 16진수. 같은 데이터면 항상 같다 |
+| `Stage` | 열거형 | 순서 고정: 데이터 검사 → 데이터셋 업로드 → 학습 실행 → 대기 → 내려받기 → 등록 → 평가 → 비교·검문 |
+| `TrainingRun` | 애그리거트 | **INV-P1** 앞 단계가 완료(또는 건너뜀)여야 다음 단계 시작. **INV-P2** 완료된 단계는 다시 실행하지 않는다 (재시작 시 건너뜀). **INV-P3** 검문 통과 또는 강제 표시 없이는 공개 불가. **INV-P4** 실패한 단계 뒤로는 진행하지 않는다 |
+| `EvalMetrics` | 값 객체 | 지표 6종(도구·인자·금액·규정·거절·전체) 0~100, 문항 ID별 성공 여부 |
+| `RegressionGate` | 도메인 서비스 | 이전 공개 모델 대비 지표가 **5%p 넘게** 떨어지면 실패. **범위 밖 거절은 100% 미만이면 실패** (UC-08 10단계) |
+| `Comparison` | 도메인 서비스 | 두 `EvalMetrics` → 지표별 전후, 좋아진·나빠진 문항 목록 (리포트 본문) |
+| `FailureDiagnosis` | 도메인 서비스 | Kaggle 로그 → 알려진 원인 (메모리 부족, torchao 충돌, 데이터 지문 불일치, 시간 초과 …) |
+| `QuotaPolicy` | 도메인 서비스 | 남은 GPU 시간 < 예상 학습 시간 × 1.2 이면 시작 거부 |
+| `redact` | 도메인 함수 | 문자열에서 비밀값을 `***`로 바꾼다. 로그·실행 기록·리포트에 쓰기 전에 항상 거친다 |
+
+**포트** (application이 정의, adapter가 구현 — 테스트에서는 가짜로 바꿔 끼운다)
+
+| 포트 | 하는 일 | 실제 구현 |
+|---|---|---|
+| `TrainingPlatform` | 남은 GPU 시간, 데이터셋 최신 지문, 데이터셋 업로드, 노트북 실행·상태·로그·결과 받기 | Kaggle (`kaggle` 패키지, API 토큰) |
+| `ModelRuntime` | 모델 등록, 적용된 템플릿 종류 확인 | Ollama |
+| `Evaluator` | 평가셋 실행 → `EvalMetrics` | `bench/agent_eval.py` (별도 프로세스) |
+| `ModelRegistry` | 모델 파일 업로드 (비공개/공개) | Hugging Face |
+| `RunStore` | `TrainingRun` 읽기·쓰기 | `runs/<실행ID>/run.json` |
+| `Waiter` | 다음 확인까지 기다리기 | `time.sleep` (테스트는 즉시 반환) |
 
 ## 3. 컨텍스트 맵
 
@@ -125,6 +162,10 @@ flowchart LR
 | 근거 / 인용 | `basis` (계산기), citation (답변) | | 계산기 "basis"와 답변 "근거" 줄은 같은 개념 |
 | 가정 | assumptions | 직급·숙박비·거리를 몰라 넣은 값 | 답변에 반드시 밝힘 |
 | 거절 문구 | `REFUSAL` | UC-04 고정 문구 | |
+| 실행 / 실행 ID | `TrainingRun` / `RunId` | 파이프라인 1회 (모델 1버전) | 같은 ID로 다시 시작하면 이어서 진행 |
+| 데이터 지문 | `Fingerprint` | 학습 데이터의 SHA-256 | 노트북·데이터셋 버전 메모·실행 기록에 같은 값 |
+| 회귀 검문 | `RegressionGate` | 이전 공개 모델보다 나빠졌는지 판정 | 통과해야 공개 가능 |
+| 이전 공개 모델 | `hf/<모델>/release.json` | 비교 기준이 되는 마지막 공개 버전과 그 평가 결과 | |
 
 ## 5. 역공학 중 발견한 모델 문제
 

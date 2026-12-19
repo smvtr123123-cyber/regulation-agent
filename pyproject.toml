@@ -23,9 +23,11 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "huggingface-hub>=2.8.0",
+    "kaggle>=1.8",
     "pytest>=9.2.0",
     "pytest-bdd>=9.0.1",
     "python-dotenv>=1.2.4",
+    "six>=1.17.0",
 ]
 
 [tool.pytest.ini_options]

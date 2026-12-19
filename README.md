@@ -80,3 +80,5 @@ uv run bench/agent_bench.py --impl graph  # 3주차: 도구 선택·답 정확�
 - [ ] 3주차: 에이전트 + MCP (남은 것: 법령 API 도구)
 - [x] 4주차 1: 평가셋 v1(40문항)·학습 데이터 1,183건·학습 전 기준선 (짧은 프롬프트 답 60%) ([리포트](docs/week4-data.md))
 - [x] 4주차 2: QLoRA 파인튜닝(Kaggle T4 284분) → `ko-toolcall-4b` — 답 정확도 60% → 80%, 인자 50% → 75%, 거절 0% → 100% ([리포트](docs/week4-training.md))
+- [x] 5주차: Hugging Face 공개 — [smjeong88/ko-toolcall-4b](https://huggingface.co/smjeong88/ko-toolcall-4b) (`scripts/upload_hf.py`)
+- [ ] 6주차: 학습 파이프라인(UC-08) — 데이터 검사 → Kaggle 학습 → 내려받기 → Ollama 등록 → 평가 → 비교·회귀 검문 → 공개를 명령 하나로 (`python -m regulation_agent.lab.pipeline`). 코드·시나리오 10/10 완료, 실제 2차 학습 실행 대기
