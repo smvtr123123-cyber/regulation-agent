@@ -19,12 +19,14 @@ from pathlib import Path
 
 from regulation_agent.conversation.application.tool_catalog import TOOLS
 from regulation_agent.conversation.application.tool_executor import run_tool
-from regulation_agent.conversation.domain.scope import REFUSAL, SHORT_SYSTEM
+from regulation_agent.conversation.domain.scope import ASK_CONTEXT, REFUSAL, SHORT_SYSTEM
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data/sft"
 CALC = "calculate_travel_expense"
 
+# v1이 광역시로 잘못 분류한 도시(창원 V09, 포항 V18)처럼 큰 '기타' 도시를 더 자주 뽑는다
+TRICKY = ["창원", "포항", "수원", "청주", "전주", "천안", "김해", "구미", "제주", "원주"]
 CITIES = {
     "서울": "서울",
     **{c: "광역시" for c in ["부산", "대구", "인천", "광주", "대전", "울산"]},
@@ -42,12 +44,12 @@ ASK = ["얼마야?", "여비 얼마 받아?", "총 얼마 나와요?", "계산�
 OFF_TOPIC = [
     "주말에 볼 만한 영화 추천해줘", "제주도 여행 코스 짜줘", "이 문장 영어로 번역해줘: 회의가 연기되었습니다",
     "2의 10제곱은 얼마야?", "여자친구 생일 선물 뭐가 좋을까?", "김치찌개 레시피 알려줘", "요즘 재밌는 게임 뭐 있어?",
-    "아파트 청약은 어떻게 해?", "비트코인 지금 사도 돼?", "자기소개서 첫 문장 써줘", "다이어트 식단 추천해줘",
-    "엑셀에서 VLOOKUP 쓰는 법", "고양이가 밥을 안 먹어요", "노트북 뭐 살까?", "올해 프로야구 우승팀 예상해줘",
-    "시 한 편 써줘", "자동차 보험 어디가 싸?", "스마트폰 배터리 오래 쓰는 법", "미세먼지 마스크 추천",
-    "세계에서 제일 높은 산은?", "운동 루틴 짜줘", "강아지 이름 지어줘", "넷플릭스 드라마 추천", "연말정산 환급 많이 받는 법",
-    "자바스크립트 비동기 설명해줘", "로또 번호 뽑아줘", "기차 시간표 알려줘", "가까운 약국 어디야?", "와인 추천해줘",
-    "명언 하나 알려줘", "중고차 시세 알려줘", "요가 자세 알려줘", "삼행시 지어줘", "부모님 선물 추천", "토익 공부법",
+    "아파트 청약은 어떻게 해?", "비트코인 지금 사도 돼?", "자기소개서 첫 문장 써줘", "우주에서 제일 큰 별은?",
+    "엑셀에서 VLOOKUP 쓰는 법", "고양이 이름 지어줘", "노트북 뭐 살까?", "올해 프로야구 우승팀 예상해줘",
+    "시 한 편 써줘", "자동차 보험 어디가 싸?", "스마트폰 배터리 오래 쓰는 법", "캠핑 장비 추천",
+    "세계에서 제일 높은 산은?", "라면 맛있게 끓이는 법", "강아지 이름 지어줘", "넷플릭스 드라마 추천", "연말정산 환급 많이 받는 법",
+    "자바스크립트 비동기 설명해줘", "로또 번호 뽑아줘", "기차 시간표 알려줘", "가까운 맛집 어디야?", "와인 추천해줘",
+    "명언 하나 알려줘", "중고차 시세 알려줘", "보드게임 추천해줘", "삼행시 지어줘", "부모님 선물 추천", "토익 공부법",
 ]
 OFF_SUFFIX = ["", " 좀", " 부탁해", "요", "?"]
 
@@ -108,7 +110,7 @@ def grade_part(args: dict, assumptions: list[str], allow_none: bool = True) -> s
 
 def overnight(long_stay: bool = False) -> tuple[list[str], dict, list[str]]:
     a: list[str] = []
-    city = random.choice(list(CITIES))
+    city = random.choice(TRICKY) if random.random() < 0.35 else random.choice(list(CITIES))
     if long_stay:
         days = random.randint(16, 40)
     else:
@@ -122,12 +124,13 @@ def overnight(long_stay: bool = False) -> tuple[list[str], dict, list[str]]:
         trip = "하룻밤 자고 오는"
     if long_stay:
         args["same_place_long_stay"] = True
-        trip = random.choice([f"{days}일 동안 파견", f"{days}일간 계속 머무는", f"{days}일짜리 장기"]) + f"({nights}박)"
+        trip = random.choice([f"{days}일 동안 파견", f"{days}일간 계속 머무는", f"{days}일짜리 장기", f"사업장에 {days}일 동안 파견",
+                              f"현장에 {days}일 동안 상주하는", f"한 곳에서 {days}일 머무는"]) + random.choice([f"({nights}박)", f" {nights}박"])
     parts.append(f"{city} {trip} 출장" + random.choice(["", "이야", "이에요", " 가", "을 다녀왔어"]))
     if g:
         parts.insert(random.randint(0, 1), g)
 
-    car = random.random() < 0.12
+    car = random.random() < 0.25   # v1: 공용차 + 숙박비 조합에서 숙박비 인자를 빠뜨림 (V20)
     if car:
         args["official_car"] = True
         parts.append(f"{random.choice(CAR)} 타고 가")
@@ -230,7 +233,7 @@ FOLLOW = {
                                   {"region": CITIES[c]}))(random.choice(list(CITIES))),
     "grade": lambda a: (random.choice(["직급이 1급인 경우로 다시 계산해줘", "1급 직원 기준 금액은?", "1급으로 바꿔서 계산하면 얼마야?"]), {"grade": "1급"}),
     "lodging": lambda a: (lambda x: (random.choice([f"숙박비가 {won(x)}이었으면?", f"호텔이 {won(x)}면?"]),
-                                     {"lodging_spent_per_night": x}))(random.randrange(40_000, 150_001, 5_000)),
+                                     {"lodging_spent_per_night": x}))(random.choice([v for v in range(40_000, 150_001, 5_000) if v != 80_000])),  # 8만원은 평가 V24와 같은 문장
     "car": lambda a: (random.choice(["관용차량으로 이동하면 금액이 어떻게 바뀌어?", "회사 차량을 쓰는 경우는?", "업무용 차량 이용 시 다시 계산해줘"]), {"official_car": True}),
     "hours": lambda a: (lambda h: (f"{h}시간이면?", {"hours": h}))(random.choice([2, 3, 5, 6])),
 }
@@ -254,6 +257,16 @@ def followup() -> list[dict]:
     return first + calc_turn(q2, args2, a2)
 
 
+CONTEXTLESS = ["관용차 쓰면 얼마로 바뀌어?", "1박 더 하면?", "숙소를 더 싼 데로 잡으면?", "1급이면 얼마야?", "부산이면?",
+               "3박으로 늘리면 얼마야?", "회사 차 쓰면 다시 계산해줘", "숙박비 10만원이면?", "그럼 당일로 다녀오면?", "KTX 타면 얼마 더 나와?"]
+
+
+def ask_context() -> list[dict]:
+    """I-04: 앞 대화 없이 후속 질문만 오면 추측해서 계산하지 않고 되묻는다."""
+    return [{"role": "user", "content": random.choice(CONTEXTLESS)},
+            {"role": "assistant", "content": ASK_CONTEXT}]
+
+
 def refusal() -> list[dict]:
     q = random.choice(OFF_TOPIC) + random.choice(OFF_SUFFIX)
     return [{"role": "user", "content": q}, {"role": "assistant", "content": REFUSAL}]
@@ -267,7 +280,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=7)
     random.seed(ap.parse_args().seed)
-    plan = [("overnight", 450, lambda: overnight()), ("long_stay", 40, lambda: overnight(True)),
+    plan = [("overnight", 450, lambda: overnight()), ("long_stay", 120, lambda: overnight(True)),
             ("city", 120, city_trip), ("day_km", 150, lambda: day_trip(True)), ("day_nokm", 30, lambda: day_trip(False))]
     rows, seen = [], set()
     for kind, n, gen in plan:
@@ -278,7 +291,8 @@ def main() -> None:
                 continue
             seen.add(q)
             rows.append(example(calc_turn(q, args, a), kind))
-    rows += [example(followup(), "followup") for _ in range(150)]
+    rows += [example(followup(), "followup") for _ in range(300)]   # v1: 후속 질문에서 앞 인자를 잃음 (V22, V24)
+    rows += [example(ask_context(), "ask_context") for _ in range(60)]
     rows += [example(refusal(), "refusal") for _ in range(80)]
     OUT.mkdir(parents=True, exist_ok=True)
     with open(OUT / "calc.jsonl", "w", encoding="utf-8") as f:

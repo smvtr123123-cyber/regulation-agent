@@ -38,6 +38,7 @@ def main() -> None:
     ap.add_argument("--public", action="store_true", help="publish: 공개 저장소로 (기본 비공개)")
     ap.add_argument("--force", action="store_true", help="publish: 회귀 검문 실패도 공개 (실행 기록에 남음)")
     ap.add_argument("--poll-minutes", type=float, default=10)
+    ap.add_argument("--estimate-hours", type=float, default=5.5, help="예상 학습 시간 (GPU 남은 시간 확인용)")
     a = ap.parse_args()
     load_dotenv(ROOT / ".env")
     secrets = [os.environ.get(k, "") for k in ("KAGGLE_API_TOKEN", "KAGGLE_KEY", "HF_TOKEN")]
@@ -70,7 +71,7 @@ def main() -> None:
         from .adapter.ollama import OllamaRuntime
         from .adapter.sft_data import SftData
         deps = Deps(SftData(), KaggleCli(), OllamaRuntime(), AgentEvalRunner(), store, SleepWaiter(), say, secrets,
-                    poll_seconds=a.poll_minutes * 60)
+                    poll_seconds=a.poll_minutes * 60, estimate_hours=a.estimate_hours)
         run = run_pipeline(run_id, deps)
         say(f"끝: 리포트 {run.artifacts.get('report')} — 공개는 리포트 확인 후 publish 명령")
     except (PipelineStopped, RuntimeError, FileNotFoundError) as e:
