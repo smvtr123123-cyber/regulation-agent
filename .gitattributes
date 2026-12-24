@@ -1,0 +1,2 @@
+# Ollama 대화 형식: 줄바꿈이 바뀌면 학습 때 글과 달라진다
+hf/*/template text eol=lf
