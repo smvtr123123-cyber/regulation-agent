@@ -61,6 +61,7 @@ A Korean tool-calling model fine-tuned (QLoRA) from Qwen3-4B-Instruct-2507 for a
 | `ko-toolcall-4b-Q4_K_M.gguf` | 합친 모델, 4bit 양자화 (2.4GB) — Ollama·llama.cpp용 |
 | `lora-adapter/` | LoRA 어댑터 (transformers + peft용, 베이스 모델에 얹어 사용) |
 | `tools.json` | 학습에 쓴 **시스템 프롬프트와 도구 정의** — 같은 성능을 내려면 이대로 쓰세요 |
+| `template` | Ollama용 대화 형식 — `ollama pull` 때 자동으로 적용됩니다 |
 | `loss.png` | 학습·검증 손실 곡선 |
 
 ## 사용법
@@ -68,8 +69,13 @@ A Korean tool-calling model fine-tuned (QLoRA) from Qwen3-4B-Instruct-2507 for a
 ```bash
 ollama pull hf.co/smjeong88/ko-toolcall-4b:Q4_K_M
 ```
-GGUF 안에 학습 때와 같은 채팅 템플릿이 들어 있습니다. **별도 TEMPLATE을 지정하지 마세요.**
-다른 템플릿을 씌우면 프롬프트가 학습 때와 달라져 필수 인자를 빠뜨립니다(실측: 인자 정확도 75% → 33%).
+저장소의 `template` 파일이 학습 때와 같은 대화 형식을 만들어 줍니다. **별도 TEMPLATE을 지정하지 마세요.**
+두 도구의 설명은 학습 때 글 그대로 템플릿에 들어 있어, `tools.json`의 설명을 고쳐 넘겨도 반영되지 않습니다.
+
+> **2026-12-24 이전에 받았다면 위 명령으로 다시 받아 주세요.** 그 전에는 `template` 파일이 없어 Ollama에서
+> 다른 형식이 적용됐고, 도구 호출이 글로 나오거나 인자가 빠졌습니다. 모델 파일은 그대로라 금방 끝납니다.
+
+이 템플릿으로 같은 40문항을 다시 재면 전체 답 정확도는 88%, 계산 인자 정확도는 96%입니다(위 표는 공개 당시 측정값).
 
 `/api/chat`에 `tools.json`의 `system`을 시스템 메시지로, `tools`를 `tools`로 넘기고, `"think": false`, `temperature: 0`을 권장합니다.
 
